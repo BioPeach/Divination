@@ -1,0 +1,695 @@
+(async function(){
+'use strict';
+const {card,rev,name,face,meaning,complete,copy,check,title,orient,geometry,uid,fresh,all,allowed,resetPool,draw,validSpread,validateRoom,interpret}=W;
+const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>Array.from(p.querySelectorAll(s));
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const ic=(n,s=19)=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="'+s+'" height="'+s+'">'+(GLYPHS[n]||GLYPHS.Sparkles)+'</svg>';
+const B=(a,text,v='',icon='',cls='',extra='')=>'<button type="button" class="'+cls+'" data-do="'+a+'" data-v="'+esc(v)+'" '+extra+'>'+(icon?ic(icon):'')+text+'</button>';
+const I=(action,label,icon,value='',cls='')=>B(action,'',value,icon,'icon '+cls,'title="'+esc(label)+'" aria-label="'+esc(label)+'"');
+const main=$('#main'),top=$('#top'),modal=$('#modal');
+let statusTimer,modalKind='',closing,prev=null;
+function toast(s){clearTimeout(statusTimer);const el=$('#message');el.textContent=s;el.classList.add('show'); if(modal.open)modal.append(el);else document.body.append(el);statusTimer=setTimeout(()=>el.classList.remove('show'),3400)}
+function close(){
+ const message=$('#message');if(modalKind==='entry'&&modal.contains(message)){clearTimeout(statusTimer);message.classList.remove('show');message.textContent=''}
+ document.body.append(message);modal.close();modalKind='';modal.innerHTML='';
+ const fn=closing;closing=null;if(fn)fn();
+}
+function dialog(kind,heading,body,size='',footer='',onclose){
+ if(modal.open)close();
+ modalKind=kind;closing=onclose;
+ modal.className=size;
+ modal.innerHTML='<div class="dialoghead"><h2 id="modalTitle">'+esc(heading)+'</h2>'+I('close','关闭','X')+'</div><div class="dialogbody">'+body+'</div>'+(footer?'<div class="dialogfoot">'+footer+'</div>':'');
+ modal.showModal();$('.dialogbody',modal).scrollTop=0;
+}
+modal.oncancel=e=>{e.preventDefault();close()};
+modal.onclick=e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}};
+function download(filename,content,mime='application/json'){
+ const url=URL.createObjectURL(new Blob([typeof content==='string'?content:JSON.stringify(content,null,2)],{type:mime}));
+ const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6000);
+}
+function upload(callback,photo=false){
+ const f=$('#upload');f.value='';f.accept=photo?'image/png,image/jpeg,image/webp,image/gif':'.json,application/json';
+ f.onchange=async()=>{try{const file=f.files[0];if(!file)return;check(file.size<=(photo?5:25)*1024*1024,'文件过大，请选用较小文件');
+ if(photo){const reader=new FileReader();reader.onload=()=>callback(reader.result);reader.readAsDataURL(file)}else await callback(JSON.parse((await file.text()).replace(/^\uFEFF/,'')))}catch(e){toast('导入失败，'+e.message)}};
+ f.click();
+}
+const dateKey=()=>{const d=new Date();return [d.getFullYear(),...([d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')))].join('-')};
+const fmt=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const isHosted=BUILD.hosted,hash=new URLSearchParams(location.hash.slice(1));
+let admin=!!hash.get('admin')||(!hash.get('join')&&isHosted&&location.hostname==='127.0.0.1'&&!!sessionStorage.getItem('admin'));
+let token=hash.get('admin')||sessionStorage.getItem(admin?'admin':'guest')||'';
+let guest=isHosted&&!admin,linked=false,lastRev=-1,today=dateKey(),polling=false,busy=false,conn=false,listening=false,online=false;
+let user={back:BACKS.normalize(),theme:THEME.clean(),library:[],favorites:[],records:[],repo:BUILD.repo,auto:true,cuts:3,allow:true};
+let room={active:'td',readings:{},daily:{}},page='d',d='t',focus='d',zoom=1,lastEdit=0,pending,upd,updateTime='',pickIndex=0;
+const sid=()=>d+focus;
+const table=(o,key)=>key[1]==='a'?o.daily:o.readings;
+function current(o=room,key=sid()){
+ const group=table(o,key);
+ if(!group[key]||key[1]==='a'&&group[key].day!==today)group[key]=fresh(key[0],key[1],null,{day:today,allow:user.allow});
+ return group[key];
+}
+const spreads=()=>[...user.library.filter(s=>s.deck===d),...all[d]];
+function go(p){page=p;if('dma'.includes(p))focus=p;zoom=1;render();window.scrollTo(0,0)}
+function vault(mode,value,dbName='divination-device'){
+ return new Promise((resolve,reject)=>{
+  const db=indexedDB.open(dbName,1);
+  db.onupgradeneeded=()=>db.result.createObjectStore('data');
+  db.onerror=()=>reject(db.error);db.onsuccess=()=>{
+   const obj=db.result.transaction('data',mode==='get'?'readonly':'readwrite'),os=obj.objectStore('data');
+   let op=mode==='get'?os.get('personal'):os.put(value,'personal');
+   obj.oncomplete=()=>{resolve(op.result);db.result.close()};obj.onabort=()=>reject(obj.error)
+  }
+ });
+}
+async function api(route,body,key=token,revision=lastRev){
+ const h={'X-Divination':key,'X-Revision':String(revision)};
+ if(body!=null)h['Content-Type']='application/json';
+ const gate=new AbortController(),timer=setTimeout(()=>gate.abort(),12000);
+ try{
+ const res=await fetch('/api/'+route,{method:body==null?'GET':'POST',body,headers:h,signal:gate.signal,cache:'no-store'});
+ if(!res.ok&&res.status!==409){const e=new Error(res.status===403?'连接授权已失效，请重新配对':'本地服务未响应，错误 '+res.status);e.status=res.status;throw e}
+ return {...await res.json(),conflict:res.status===409};
+ }finally{clearTimeout(timer)}
+}
+let writes=Promise.resolve();
+function save(){
+ const data=JSON.stringify(user);
+ writes=writes.then(()=>admin?api('profile',data):vault('put',data)).catch(()=>toast('本机保存失败，请检查可用空间并导出备份'));
+ return writes;
+}
+function remember(r){
+ if(!r.ready||!complete(r)||user.omit?.includes(r.uid))return;
+ const record=copy({...r,pool:[]});
+ const old=user.records.find(x=>x.uid===record.uid);
+ if(old&&old.time===r.time)return;
+ if(old)record.note=old.note;
+ user.records=[record,...user.records.filter(x=>x.uid!==record.uid)].slice(0,300);
+ save();
+}
+function syncStatus(){
+ const b=$('[data-do="link"]',top);
+ if(b){b.classList.toggle('active',online&&conn);b.classList.toggle('broken',linked&&!conn);
+ const s=$('span',b);if(s)s.textContent=linked&&!conn?'重连中':online?'已联动':listening?'等待连接':'设备联动'}
+}
+function receive(data,auto=false){
+ if(data.rev<lastRev)return;
+ const change=dateChanged(data.date);
+ lastRev=data.rev;listening=data.listening;online=data.online;conn=true;syncStatus();
+ if(data.room){
+   const next=validateRoom(data.room);
+   room=next;
+   if(auto&&'dma'.includes(page)){
+     [d,focus]=room.active;page=focus;zoom=1;
+     if(modal.open&&['pool','picker','entry','spreadPick','context'].includes(modalKind))close();
+   }
+   const active=table(room,room.active)[room.active];if(active)remember(active);
+   if(auto&&'dma'.includes(page))render();
+ }else if(change&&page==='a')render();
+}
+function dateChanged(x){const change=today!==x;today=x;return change}
+async function poll(){
+ if(document.hidden||polling||busy||!linked||Date.now()<lastEdit+400)return;
+ polling=true;const start=lastRev;
+ try{
+  const data=await api('room');
+  if(!busy&&lastRev===start&&Date.now()>lastEdit+400)receive(data,true)
+ }catch(e){conn=false;syncStatus();if(e.status===403&&guest){linked=false;sessionStorage.removeItem('guest');pairForm('配对已结束，可重新扫码或继续独立使用。')}}
+ finally{polling=false}
+}
+async function commit(fn,{keep=false,show=true}={}){
+ if(busy)return false;
+ busy=true;const draft=copy(room),key=sid();
+ try{
+  const r=current(draft,key);
+  const input=$('#question');if(input&&'dma'.includes(page)&&!r.ready)r.q=input.value.trim().slice(0,260);
+  const replacement=fn(r);
+  if(replacement?.spread)table(draft,key)[key]=replacement;
+  draft.active=key;
+  validateRoom(draft);
+  if(linked){
+    const data=await api('room',JSON.stringify(draft));
+    receive(data);
+    if(data.conflict){close();render();toast('另一台设备已先操作，已同步最新牌局。');return false}
+  }else{
+    room=draft;try{localStorage.setItem('divination-room',JSON.stringify(room))}catch{toast('浏览器未允许本地存储')};remember(current())
+  }
+  if(!keep&&modal.open)close();
+  if(show)render();
+  return true;
+ }catch(e){toast(e.message||'未能同步，请稍后重试');return false}
+ finally{busy=false}
+}
+function nav(){
+ const tabs=[['d','抽牌','Layers'],['a','今日运势','Sun'],['m','解牌','BookOpen'],['spreads','牌阵库','LayoutGrid'],['guide','图鉴','BookOpenText'],['history','记录','History']];
+ top.innerHTML='<div class="brand">'+B('go','<img width="42" height="42" src="wheel.svg" alt="命运之轮"><b>占卜</b>','start','','brandBtn','aria-label="占卜 · 返回选阵"')+'<em></em>'+B('deck',name(d)+ic('ChevronDown',15),'','','deckBtn')+'</div><nav>'+tabs.map(([k,t,icon])=>B('go','<span>'+t+'</span>',k,icon,page===k?'selected':'')).join('')+'</nav><div class="tools">'+B('link','<span>设备联动</span>','','MonitorSmartphone','linkBtn','aria-label="设备联动"')+I('theme','外观与主题','Palette')+I('settings','设置','Settings','',upd?.newer?'dot':'')+'</div>';syncStatus();
+}
+function layoutStyle(slots){
+ const g=geometry(slots);return g.points.map(p=>'left:'+p.x+'%;top:'+p.y+'%;width:'+100/g.w+'%;--angle:'+p.a+'deg;');
+}
+function mini(s){
+ let g=geometry(s.slots);
+ return '<div class="mini"><div style="width:'+Math.min(110,g.w/g.h*67)+'px;aspect-ratio:'+g.w+'/'+g.h+'">'+layoutStyle(s.slots).map(z=>'<i style="'+z+'"></i>').join('')+'</div></div>';
+}
+function artTitle(label,action=''){
+ return '<div class="headline">'+ART.swoosh+(action?B(action,'<h1>'+esc(label)+'</h1>'+ic('ChevronDown',18),'','','heroTitle'):'<h1>'+esc(label)+'</h1>')+ART.swoosh+'</div>';
+}
+function board(r){
+ const g=geometry(r.spread.slots),styles=layoutStyle(r.spread.slots),n=r.values.length;
+ const simple=n<=4&&g.h<1.74;
+ const width='calc(min('+((n===1?213:186)*g.w)+'px, '+(simple?g.w*(n===1?26:22.2):g.w/g.h*47)+'svh, '+(simple?88:90)+'vw) * var(--card) * '+zoom+')';
+ const order=n<=3?['Ⅰ','Ⅱ','Ⅲ']:r.values.map((v,i)=>i+1);
+ return '<div class="viewport '+(simple?'simple':'complex')+(zoom>1?' wide':'')+'"><div class="board" style="--size:'+width+';aspect-ratio:'+g.w+'/'+g.h+'">'+
+ r.values.map((v,i)=>{
+   const label=esc(r.spread.slots[i].label),known=v?esc(title(v)):label;
+   const cls='slot '+(v?'turned ':'')+(r.mode==='m'&&!v?'empty ':'')+(d==='l'?'len ':'');
+   const graphic=v?'<img class="scan '+(rev(v)?'reversed':'')+'" src="'+face(v)+'" alt="'+esc(title(v))+'">':r.mode==='m'?ic('Plus',28):BACKS.picture(user.back.key);
+   return B('slot','<div class="surface">'+graphic+'</div>'+(simple?'<div class="caption"><span><b>'+order[i]+'</b>'+label+'</span>'+(v?'<small>'+known+'</small>':'')+'</div>':'<b class="badge">'+(i+1)+'</b>'),i,'',cls,'style="'+styles[i]+'" title="'+known+'" aria-label="'+(i+1)+' '+known+'"');
+ }).join('')+'</div></div>';
+}
+function contextFields(r,s){
+ const policy=W.policy(s),names=policy.choices;
+ return '<div class="form caseText">'+(names.length?'<div class="choiceNames">'+names.map((label,i)=>'<label>'+label+'（选填）<input data-choice="'+i+'" maxlength="60" placeholder="给这条路起个名字" value="'+esc(r.choices?.[i]||'')+'"></label>').join('')+'</div>':'')+
+ '<label>背景（选填）<textarea id="caseText" rows="3" maxlength="1200" placeholder="可以写近期发生的事、涉及的人或想看的时间范围">'+esc(r.background||'')+'</textarea></label></div>';
+}
+function contextData(){
+ return {background:$('#caseText',modal)?.value.trim()||'',choices:$$('[data-choice]',modal).map(input=>input.value.trim())};
+}
+function askArea(r){
+ const rule=W.policy(r.spread);
+ const present=r.background||r.choices?.some(Boolean);
+ const more=B('context',rule.choices.length?'选项与背景':'背景','',present?'Check':'','contextBtn'+(present?' active':''));
+ if(rule.mode==='open')return '<div class="line center compact"><span class="note">无需提问</span>'+(r.spread.id==='waite42'||r.spread.id.startsWith('l-gt')?more:'')+'</div>';
+ return '<div class="question">'+ic('Feather',18)+'<input id="question" maxlength="260" autocomplete="off" aria-label="'+rule.title+'" '+(rule.mode==='required'?'required ':'')+'value="'+esc(r.q)+'" placeholder="'+esc(rule.hint)+'">'+(rule.mode==='optional'?I('inspire','换一个提问灵感','WandSparkles'):'')+more+'</div>';
+}
+function detailContext(){
+ const r=current(),rule=W.policy(r.spread);
+ dialog('context',rule.choices.length?'选项与背景':'补充背景','<div class="form"><p class="note">'+esc(rule.why)+'</p>'+contextFields(r,r.spread)+'<p class="note">联动时，问题、背景和选项会与配对设备共享。</p></div>','medium',B('close','取消','','','ghost')+B('saveContext','保存','','Check','solid'));
+}
+function controls(r){
+ const n=r.values.length,c=r.values.filter(Boolean).length,m=r.mode==='m';
+ if(page==='a')return r.ready?B('report','查看今日运势','','BookOpen','primary'):B('daily','今日抽牌','','Sun','primary');
+ if(r.ready)return B(m?'entry':'new',m?'修改录入':'重新抽牌','','RotateCcw','ghost')+B('report','查看解读','','BookOpen','primary')+B('save','导出牌局','','Download','ghost');
+ if(m)return B('entry','输入牌阵和牌面','','Pencil','ghost')+B('read','开始解牌','','Sparkles','primary')+B('clear','清空牌面','','RotateCcw','ghost');
+ if(complete(r))return B('new','重新抽牌','','RotateCcw','ghost')+B('read','开始解牌','','BookOpen','primary');
+ return B('shuffle','洗牌','','Shuffle','ghost')+B(c?'fill':'draw',c?'抽齐余牌':'开始抽牌','','Sparkles','primary')+
+ (r.deck==='t'?B('reverse','<span class="switch '+(r.allow?'on':'')+'"></span>正逆位','','','ghost reverse','aria-pressed="'+r.allow+'"'):B('fill','一键抽齐','','Layers','ghost'));
+}
+function desk(){
+ const r=current(),n=r.values.length,c=r.values.filter(Boolean).length,m=page==='m',a=page==='a',s=r.spread;
+ const sub=a?'<div class="date">'+esc(today)+'　·　'+name(d)+'</div>':r.ready?'<div class="date">'+esc(r.q||name(d)+' · '+n+' 张牌')+'</div>':askArea(r);
+ const extra=!a&&(!c&&d==='t'&&n<78&&s.id!=='time-duo'&&!(s.id==='waite35'&&r.continuation)?B('sign',r.sign?'指示牌 · '+card(r.sign).name:'指示牌','',r.sign?'Check':'Plus','slim'):'');
+ main.innerHTML='<div class="desk '+(a?'daily ':'')+(m?'manual ':'')+(r.ready?'ready ':'')+'">'+ART.orbit+
+ '<div class="headArea">'+artTitle(s.name,a?'':'spreadPick')+sub+'</div>'+
+ board(r)+'<div class="under">'+(geometry(s.slots).h>1.74||n>4?'<div class="line center compact">'+B('positions',n+' 个牌位 · 已'+(m?'填':'抽')+' '+c,'','List','slim')+I('zoom','缩小','ZoomOut','-1')+I('zoom','放大','ZoomIn','1')+'</div>':'')+
+ '<div class="actions">'+controls(r)+'</div><div class="deskfoot">'+(a?(r.ready?'今日牌已保留，明日更新':'每日一张 · 当天保留'):m?'点选牌位或批量输入，确认后解牌':r.ready?'已存入记录':complete(r)?'牌面已齐，查看牌阵解读':(c?'还需 '+(n-c)+' 张':'点击牌背逐张翻开')+'<i>·</i>'+B('fill',c?'手选余牌':'一键抽齐',c?'pick':'','','slim'))+(extra?'<i>·</i>'+extra:'')+'</div></div></div>';
+ if(!a&&!r.ready&&$('#question')){
+   const field=$('#question');
+   field.oninput=()=>{lastEdit=Date.now();clearTimeout(pending);const key=sid(),q=field.value;pending=setTimeout(()=>{if(sid()===key&&field.isConnected&&current().q!==q)commit(r=>{r.q=q},{keep:true,show:false})},530)};
+ }
+ if(r.ready)main.insertAdjacentHTML('beforeend',report(r));
+}
+function startGuide(){
+ const manual=focus==='m',last=table(room,room.active)[room.active];
+ const resume=last&&(last.mode!=='a'||last.day===today)&&(last.values.some(Boolean)||last.q||last.background);
+ const picks=d==='t' ? [
+   [manual?'single-card':'daily-draw',manual?'读一张手里的牌':'看看今天','从一张牌开始'],
+   ['t-四季牌阵','看看未来三个月','围绕一个主题看四个方面'],
+   ['three-card-ppf','梳理一件事','过去、现在和可能的走向'],
+   ['choice','比较两个选择','分别看两条路的过程与结果'],
+   ['t-关系之镜','理解一段关系','对照双方的视角与共同处境'],
+   ['t-职业发展','看看工作方向','从优势和阻力找到下一步']
+ ]:[
+   [manual?'l-1':'l-day',manual?'读一张手里的牌':'看看今天',manual?'先看一个意象':'按早、中、晚连读'],
+   ['l-3','读懂一件事','从起因看到事情的走向'],
+   ['l-5','寻找关键线索','以中心为主，比较左右两端'],
+   ['l-choice','比较两个选择','对照两条路的条件和变化'],
+   ['l-love','理解一段关系','观察两人的行动和连接'],
+   ['l-9','看清全貌','横、纵、斜线都回到中心']
+ ];
+ const mode=(v,t,icon)=>B('startMode',t,v,icon,'','aria-pressed="'+(focus===v)+'"');
+ const tiles=picks.map(([id,label,hint])=>{
+  const s=all[d].find(x=>x.id===id);
+  return B('startWith',mini(s)+'<span class="needText"><strong>'+label+'</strong><small>'+hint+'</small><span>'+esc(s.name)+' · '+s.slots.length+' 张 · '+W.policy(s).title+'</span></span>',id,'','need');
+ }).join('');
+ const backs=Array.from({length:3},()=>'<div class="surface">'+BACKS.picture(user.back.key)+'</div>').join('');
+ main.innerHTML='<section class="startGuide"><div class="introLine"><div><div class="eyebrow">'+name(d)+'　·　选择牌阵</div>'+
+   '<h1>这次想了解什么？</h1><p>'+(manual?'先选牌阵，再填入你已有的牌面。':'选一个想了解的方向，再开始抽牌。')+'</p>'+
+   '<div class="modeBar">'+mode('d','抽牌','Layers')+mode('m','解牌','BookOpen')+'</div></div><div class="fanArt" aria-hidden="true">'+backs+'</div></div>'+
+   '<div class="needGrid">'+tiles+'</div><div class="guideActions">'+B('go','查看全部 '+spreads().length+' 套牌阵','spreads','LayoutGrid','ghost')+
+   (manual?B('startInput','直接输入牌阵和牌面','','Pencil','ghost'):'')+
+   (resume?B('resume','继续上次牌局 · '+esc(last.spread.name),'','History','ghost'):'')+'</div></section>';
+}
+function render(){
+ clearTimeout(pending);nav();
+ if(page==='start')startGuide();else if('dma'.includes(page))desk();else if(page==='spreads')spreadPage();else if(page==='guide')guide();else logPage();
+}
+function briefHTML({source,rows}){
+ const row=a=>'<div class="briefRow"><span>'+esc(a.label)+'</span><b>'+esc(a.name)+(a.orientation?'<em>'+esc(a.orientation)+'</em>':'')+'</b><div>'+esc(a.text)+'</div></div>';
+ const cut=rows.length>7?3:rows.length;
+ return '<section class="readBrief" aria-label="基础牌义"><h3>基础牌义<small>'+esc(source)+' · '+rows.length+' 张</small></h3>'+
+   rows.slice(0,cut).map(row).join('')+(cut<rows.length?'<details><summary>其余 '+(rows.length-cut)+' 张牌的基础信息</summary>'+rows.slice(cut).map(row).join('')+'</details>':'')+'</section><h3 class="longHeading">牌阵详解</h3>';
+}
+function report(r){
+ const article=interpret(r),tarot=r.deck==='t',count=article.paragraphs.join('').length;
+ const seasonal=r.spread.id==='t-四季牌阵'&&r.values.length===5;
+ const strip=r.values.map((v,i)=>{
+   const label=esc(r.spread.slots[i].label+' · '+title(v));
+   return B('detail','<img loading="lazy" alt="'+label+'" class="'+(rev(v)?'reversed':'')+'" src="'+face(v)+'">'+(seasonal?'<span>'+['季度主题','情感关系','行动动力','思考沟通','现实物质'][i]+'</span>':''),v,'','miniFace','title="'+label+'"');
+ }).join('');
+ const more=r.values.length===42&&r.spread.id==='waite42'&&r.pool?.length>=35&&modalKind!=='record';
+ return '<article class="reading essay" id="reading"><div class="line between"><span class="eyebrow">'+name(r.deck)+' · '+esc(r.spread.name)+'</span>'+I('copy','复制解读','Copy')+'</div><h2>'+(r.mode==='a'?'今日运势':esc(r.q||'牌阵解读'))+'</h2><div class="byline">详解约 '+count+' 字　·　阅读约 '+Math.max(1,Math.ceil(count/360))+' 分钟</div>'+
+ '<div class="essayCards'+(seasonal?' seasonCards':'')+'" data-count="'+r.values.length+'" aria-label="查看牌面">'+strip+'</div>'+briefHTML(article.basic)+'<div class="prose">'+article.paragraphs.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>'+
+ '<footer class="note">'+(tarot?'牌义以韦特《塔罗图解钥匙》为主。'+esc(article.basic.basis)+'情境与联读由本地规则生成。':'采用雷诺曼的牌序、组合与牌阵结构，由本地规则联读。')+'仅供娱乐与自我反思。</footer>'+
+ (more?B('continue','余牌续排三十五张','','ArrowRight','solid'):'')+'</article>';
+}
+function asText(r){
+ const {basic,paragraphs}=interpret(r);
+ const brief=basic.rows.map(a=>[a.label,a.name+a.orientation,a.text].join('　')).join('\n');
+ return ['占卜 · '+name(r.deck)+' · '+r.spread.name,r.q,fmt(r.time),'基础牌义 · '+basic.source+'\n'+brief,'牌阵详解',...paragraphs,basic.basis].filter(Boolean).join('\n\n');
+}
+function showReport(){setTimeout(()=>$('#reading')?.scrollIntoView({behavior:user.theme.motion==='on'?'smooth':'instant'}),50)}
+function pool(){
+ const r=current(),i=r.values.indexOf(null);
+ if(i<0){close();return}
+ const need=allowed(r,i),options=r.pool.map((id,j)=>({id,j})).filter(x=>!need||x.id[0]===need);
+ const part='<p class="subtle">第 '+(i+1)+' / '+r.values.length+' 张　·　'+esc(r.spread.slots[i].label)+(need?'　·　'+card(options[0].id).group:'')+'</p><div class="pool">'+options.map((x,j)=>B('take','<span>'+(j+1)+'</span>',x.j,'','pick','aria-label="第 '+(j+1)+' 张候选牌"')).join('')+'</div>';
+ if(modalKind==='pool')$('.dialogbody',modal).innerHTML=part;
+ else dialog('pool','凭直觉选牌',part,'medium',B('fill','一键抽齐','','Sparkles','solid'));
+}
+function detail(v){
+ const c=card(v),r=rev(v);
+ dialog('detail',c.name,'<div class="zoomCard"><img src="'+face(v)+'" alt="'+esc(c.name)+'" class="'+(r?'reversed':'')+'"><div><span class="eyebrow">'+esc(c.en)+'　·　'+(c.pip||c.group)+'</span>'+
+ (c.suit==='l'?'<h3>组合意象</h3><p>'+c.up+'</p><p>'+esc(W.explain(v))+'</p>':'<p>'+esc(W.explain(v).split('\n')[0])+'</p><h3 class="'+(!r?'accent':'')+'">正位</h3><p>'+c.up+'</p><p class="subtle">'+esc(W.explain(c.id).split('\n')[1])+'</p><h3 class="'+(r?'accent':'')+'">逆位</h3><p>'+c.down+'</p><p class="subtle">'+esc(W.explain(c.id+'-').split('\n')[1])+'</p><p class="note">韦特《塔罗图解钥匙》第三部 · '+(c.suit==='m'?'§3':c.id==='c02'?'§2、§4':'§2')+'</p>')+'</div></div>','medium');
+}
+let entryData;
+function entryByName(name){
+ const direct=entryData.find(x=>x.name===name);
+ if(direct||d!=='t')return direct;
+ const alias=name.replace(/\s+/g,'').replace('＋','+');
+ const id=/^时间(?:之)?(?:流|线)(?:牌阵)?(?:\+|加|·)?(?:两张|双|双方|2张)指示牌(?:[（(](?:当事人|我方)[/、](?:男方|女方|对方)[)）])?$/.test(alias)?'time-duo':
+   /^时间(?:之)?(?:流|线)(?:牌阵)?$/.test(alias)?'three-card-ppf':alias==='四季'?'t-四季牌阵':'';
+ if(id)return entryData.find(x=>x.id===id);
+}
+function entry(){
+ const r=page==='start'?{spread:{name:'',slots:[]},q:'',values:[],background:'',choices:[]}:current();entryData=spreads();
+ if(r.spread.id&&!entryData.find(x=>x.id===r.spread.id))entryData.push(r.spread);
+ dialog('entry','解牌','<div class="form"><label>牌阵名称<input id="spreadName" list="spNames" maxlength="44" value="'+esc(r.spread.name)+'" placeholder="选择牌阵或输入自己的牌阵名"></label><datalist id="spNames">'+entryData.map(x=>'<option value="'+esc(x.name)+'"></option>').join('')+'</datalist><label>牌位顺序<textarea id="slabels" rows="2" maxlength="4500">'+esc(r.spread.slots.map(x=>x.label).join('，'))+'</textarea></label><label><span id="entryOrder">牌面 · 依次输入，逗号或换行分隔</span><textarea id="values" rows="4" placeholder="'+(d==='t'?'愚人正位，月亮逆位，太阳正位':'骑士，书，钥匙')+'">'+esc(r.values.filter(Boolean).map(v=>card(v).name+orient(v)).join('，'))+'</textarea></label><p id="parsePreview" class="note"></p><label id="entryQuestion"><span id="questionLabel"></span><input id="eq" maxlength="260" value="'+esc($('#question')?.value??r.q)+'"></label><p id="whyAsk" class="note"></p><div id="entryContext"></div></div>','medium',B('applyEntry','填入牌桌','','Check','ghost')+B('applyEntry','开始解牌','read','BookOpen','solid'));
+ const found=()=>entryByName($('#spreadName').value.trim());
+ const updateEntry=()=>{
+  const s=found()||{name:$('#spreadName').value.trim(),cat:'自定义'},policy=W.policy(s);
+  const data=$('#caseText',modal)?contextData():r;
+  $('#entryQuestion').style.display=policy.mode==='open'?'none':'';
+  $('#questionLabel').textContent=policy.mode==='required'?'想问的问题（必填）':'想问的问题（选填）';
+  $('#eq').required=policy.mode==='required';$('#eq').placeholder=policy.hint;
+  $('#whyAsk').textContent=policy.why;
+  $('#entryContext').innerHTML=policy.mode==='open'&&s.id!=='waite42'&&!s.id?.startsWith('l-gt')?'':contextFields(data,s);
+ };
+ $('#eq').oninput=()=>{if($('#eq').value.trim()&&$('#message').textContent.includes('请先填写问题'))$('#message').classList.remove('show')};
+ $('#spreadName').oninput=()=>{const s=found();if(s)$('#slabels').value=s.slots.map(x=>x.label).join('，');updateEntry();refresh()};
+ updateEntry();
+ const isSeason=()=>{const s=found();return s?.id==='t-四季牌阵'&&s.slots.map(x=>x.label).join('|')===parseLabels($('#slabels').value).join('|')};
+ const refresh=()=>{const season=isSeason();$('#entryOrder').textContent=season?'牌面 · 可按任意顺序输入五张牌':'牌面 · 依次输入，逗号或换行分隔';let label;try{let vs=W.parseCards($('#values').value,d);if(season)vs=W.orderSeason(vs);label='已识别 '+vs.length+' / '+parseLabels($('#slabels').value).length+' 张　'+vs.map(title).join('、')}catch(e){label=e.message}$('#parsePreview').textContent=label};
+ $('#values').oninput=refresh;$('#slabels').oninput=refresh;refresh();
+}
+const parseLabels=x=>x.trim().split(/[,，、;；|/\n]+/).map(x=>x.trim()).filter(Boolean);
+async function applyEntry(read){
+ const name=$('#spreadName').value.trim(),l=parseLabels($('#slabels').value);
+ const match=entryByName(name);
+ const slots=match?.slots.length===l.length?match.slots.map((p,i)=>({...p,label:l[i]})):l;
+ const same=match&&match.slots.map(x=>x.label).join('|')===l.join('|');
+ const spread=same?match:validSpread({name,slots,questionMode:W.policy(match||{name}).mode},d);
+ if(read)try{W.requireQuestion(spread,$('#eq').value)}catch(e){$('#eq').focus();throw e}
+ let values=W.parseCards($('#values').value,d);
+ if(spread.id==='t-四季牌阵')values=W.orderSeason(values);
+ check(values.length===l.length,'牌阵有 '+l.length+' 个牌位，当前识别 '+values.length+' 张，请补齐或调整牌位。');
+ const r=fresh(d,'m',spread,{q:$('#eq').value.trim(),...contextData()});
+ r.values=values;r.ready=read;r.time=read?Date.now():0;
+ r.values.forEach((v,i)=>check(!allowed(r,i)||allowed(r,i)===v[0],'第 '+(i+1)+' 位需要对应花色的牌'));
+ if(page==='start'&&current().values.some(Boolean)&&!current().ready&&!confirm('填入新牌面会替换上次未完成的解牌，继续吗？'))return;
+ if(await commit(()=>r,{show:false})){go('m');if(read)showReport()}
+}
+function picker(i,sign=false){
+ pickIndex=i;const r=current(),v=sign?r.sign:r.values[i],need=sign?'':allowed(r,i);
+ const option=sign?(r.mode==='d'&&r.spread.id==='waite42'?'':B('noSign','不使用指示牌','','X','ghost')):v?B('removeSlot','清除此位','','Trash2','ghost'):'';
+ dialog('picker',sign?'选择指示牌':(i+1)+' · '+r.spread.slots[i].label,'<div class="line"><input class="search" id="find" placeholder="按牌名或编号搜索">'+(d==='t'&&!sign?'<label class="tick"><input id="isReverse" type="checkbox" '+(rev(v)?'checked':'')+'>逆位</label>':'')+'</div><div id="filters" class="choices"></div><div id="cards" class="grid cards"></div>','large',option);
+ let suit=need;
+ function list(){
+  $('#filters').innerHTML=need?'':suitFilters(suit);
+  const q=$('#find').value.trim();
+  $('#cards').innerHTML=cardGrid(suit,q,sign?'setSign':'place',r.values.filter(x=>x&&x!==v))||empty('没有匹配的牌');
+ }
+ $('#filters').onclick=e=>{const b=e.target.closest('[data-suit]');if(b){suit=b.dataset.suit;list()}};$('#find').oninput=list;list();
+}
+function suitFilters(s){
+ return d==='l'?'':['','m','w','c','s','p'].map((v,i)=>'<button data-suit="'+v+'" class="'+(s===v?'chosen':'')+'">'+['全部','大阿卡纳','权杖','圣杯','宝剑','星币'][i]+'</button>').join('');
+}
+function cardGrid(suit,q,action,used=[]){
+ return W.cards[d].filter(c=>(!suit||c.suit===suit)&&(!q||String(c.n)===q||(c.name+(W.readIndex[c.id]?.[2][0]||'')+c.en+c.id+c.up+(c.down||'')).toLowerCase().includes(q.toLowerCase()))).map(c=>
+ B(action,'<img src="'+face(c.id)+'" loading="lazy" alt=""><span>'+c.name+'</span><small>'+String(c.n).padStart(2,'0')+' · '+esc(c.en)+'</small>',c.id,'','cardTile',used.some(v=>card(v).id===c.id)?'disabled':'')).join('');
+}
+function empty(t){return '<div class="emptyLine">'+esc(t)+'</div>'}
+function guide(){
+ main.innerHTML='<section class="widePage"><div class="pageHead"><h1>'+name(d)+'图鉴 <small>'+W.cards[d].length+'</small></h1><input id="find" class="search" placeholder="搜索牌名、编号或牌义"></div><div class="choices" id="filters"></div><div class="grid cards" id="cards"></div><p class="note">'+(d==='t'?'Pamela Colman Smith 绘 · A. E. Waite 释义 · Geldard 扫描版':'Johann Kaspar Hechtel · 1799 年《希望游戏》 · 大英博物馆藏')+'</p></section>';
+ let suit='';function show(){$('#filters').innerHTML=suitFilters(suit);$('#cards').innerHTML=cardGrid(suit,$('#find').value.trim(),'detail')||empty('没有匹配的牌')};
+ $('#filters').onclick=e=>{const b=e.target.closest('[data-suit]');if(b){suit=b.dataset.suit;show()}};$('#find').oninput=show;show();
+}
+let filterCat='',filterQ='',filterN='',libraryReload;
+function spreadPage(popup=false){
+ const options=[...new Set(spreads().map(s=>s.slots.length))].sort((a,b)=>a-b);
+ const body='<div class="pageHead">'+(popup?'':'<h1>牌阵库 <small>'+spreads().length+'</small></h1>')+'<div class="line">'+B('importSpread','导入','','Upload','ghost')+B('editor','自定义牌阵','','Plus','solid')+'</div></div><div class="line"><input class="search grow" id="spreadSearch" placeholder="搜索牌阵、别名或牌位…" value="'+esc(filterQ)+'"><select id="nCards" aria-label="牌数"><option value="">全部张数</option>'+options.map(i=>'<option value="'+i+'" '+(filterN==i?'selected':'')+'>'+i+' 张</option>').join('')+'</select></div><div class="choices" id="cats"></div><div id="spreadlist" class="grid spreadlist"></div>';
+ if(popup)dialog('spreadPick','选择牌阵',body,'large');else main.innerHTML='<section class="widePage">'+body+'</section>';
+ const root=popup?modal:main;
+ let categories=[...new Set(['','收藏',...all[d].map(s=>s.cat),'自定义'])];
+ if(!categories.includes(filterCat))filterCat='';
+ function refresh(){
+   $('#cats',root).innerHTML=categories.map(c=>'<button class="'+(c===filterCat?'chosen':'')+'" data-cat="'+c+'">'+(c||'全部')+'</button>').join('');
+   $('#spreadlist',root).innerHTML=spreads().filter(s=>(!filterCat||(filterCat==='收藏'?user.favorites.includes(s.id):s.cat===filterCat))&&(!filterN||s.slots.length===Number(filterN))&&[s.name,s.alias,s.cat,...s.slots.map(t=>t.label)].join('').toLowerCase().includes(filterQ.toLowerCase())).map(s=>'<div class="spreadTile">'+B('use',mini(s)+'<strong>'+esc(s.name)+'</strong><small>'+s.slots.length+' 张 · '+esc(s.cat)+' · '+W.policy(s).title+'</small>',s.id,'','use')+I('favorite','收藏','Star',s.id,user.favorites.includes(s.id)?'fav':'')+I('preview','查看牌位与编辑','Info',s.id,'info')+'</div>').join('')||empty('还没有符合条件的牌阵，可尝试自定义。');
+ }
+ libraryReload=refresh;
+ $('#spreadSearch',root).oninput=e=>{filterQ=e.target.value.trim();refresh()};$('#nCards',root).onchange=e=>{filterN=e.target.value;refresh()};
+ $('#cats',root).onclick=e=>{if(e.target.dataset.cat!=null){filterCat=e.target.dataset.cat;refresh()}};refresh();
+}
+const findSpread=id=>spreads().find(s=>s.id===id);
+function preview(s){
+ const mine=s.cat==='自定义';
+ dialog('preview',s.name,mini(s)+'<p>'+esc(s.info)+'</p><p class="note">'+W.policy(s).title+'　'+esc(W.policy(s).why)+'</p><ol class="labels">'+s.slots.map(p=>'<li>'+esc(p.label)+'</li>').join('')+'</ol>','medium',
+ (mine?I('deleteSpread','删除','Trash2',s.id):'')+I('exportSpread','导出','Download',s.id)+B('editor',mine?'编辑':'复制编辑',s.id,'Pencil','ghost')+B('use','使用牌阵',s.id,'Check','solid'));
+}
+async function useSpread(s,cleanStart=false){
+ if(focus==='a')focus='d';
+ let r=current(),q=$('#question')?.value??r.q;
+ if(r.values.some(Boolean)&&!r.ready&&!(!cleanStart&&focus==='m'&&r.values.length===s.slots.length)&&!confirm('切换牌阵会清空本局已选的牌，继续吗？'))return;
+ let next=fresh(d,focus,s,{q:cleanStart||r.ready?'':q,background:cleanStart||r.ready||W.policy(s).mode==='open'?'':r.background,allow:r.allow});
+ if(!cleanStart&&focus==='m'&&r.values.length===s.slots.length&&r.values.every((v,i)=>!v||!allowed(next,i)||allowed(next,i)===v[0]))next.values=r.values.slice();
+ if(await commit(()=>next,{show:false})){filterCat=filterN=filterQ='';go(focus);return true}
+}
+let draft,chosen=0;
+function editor(s){
+ const orig=s||{name:'我的牌阵',slots:['牌位 1','牌位 2','牌位 3']};
+ draft=validSpread(orig,d);
+ if(!s||s.cat!=='自定义'){draft.id='custom-'+uid();if(s)draft.name+=' · 副本'}
+ draft.questionMode=W.policy(orig).mode;draft.cat='自定义';chosen=0;
+ dialog('editor','自定义牌阵','<div class="editRow"><input class="grow" aria-label="牌阵名称" id="editName" maxlength="44" value="'+esc(draft.name)+'"><label>张数 <input type="number" id="editN" min="1" max="'+W.cards[d].length+'" value="'+draft.slots.length+'"></label><select id="modeEdit" aria-label="提问方式">'+Object.entries(W.questionModes).map(([v,text])=>'<option value="'+v+'" '+(v===draft.questionMode?'selected':'')+'>'+text+'</option>').join('')+'</select><select id="template" aria-label="快速布局"><option value="keep">保留布局</option><option value="grid">网格</option><option value="line">横排</option><option value="column">竖排</option><option value="circle">环形</option><option value="fan">扇形</option><option value="wheel">中心与外圈</option></select>'+B('arrange','应用布局','','LayoutGrid','ghost')+'</div><div class="creator"><div id="canvas"></div><div class="form" id="slotEdit"></div></div><p class="note">拖动牌位调整位置。选中后可以改名、旋转、调整顺序或叠放。张数和布局修改后点「应用布局」。</p>','large',B('exportDraft','导出','','Download','ghost')+B('saveSpread','保存','','Check','ghost')+B('saveUse','保存并使用','','ArrowRight','solid'));
+ $('#modeEdit').onchange=e=>{draft.questionMode=e.target.value};
+ refreshDraft();
+}
+function refreshDraft(){
+ const p=draft.slots[chosen];
+ $('#slotEdit').innerHTML='<label>牌位顺序<select id="editIndex">'+draft.slots.map((a,i)=>'<option value="'+i+'" '+(i===chosen?'selected':'')+'>'+(i+1)+' · '+esc(a.label)+'</option>').join('')+'</select></label><label>名称<input id="slotLabel" maxlength="55" value="'+esc(p.label)+'"></label><label>位置说明<input id="slotDesc" value="'+esc(p.desc)+'" maxlength="180" placeholder="选填"></label><div class="editRow">'+['x','y','a'].map((k,i)=>'<label>'+['横坐标','纵坐标','角度'][i]+'<input data-axis="'+k+'" type="number" step="'+(i===2?15:.1)+'" value="'+p[k]+'"></label>').join('')+'</div><div class="line">'+I('moveSlot','提前','ArrowUp','-1')+I('moveSlot','后移','ArrowDown','1')+I('rotateSlot','横置','RotateCw')+I('delSlot','删除牌位','Trash2')+I('addSlot','添加牌位','Plus')+'</div>';
+ $('#slotLabel').oninput=e=>{p.label=e.target.value;$('#editIndex').selectedOptions[0].textContent=(chosen+1)+' · '+p.label};
+ $('#slotDesc').oninput=e=>p.desc=e.target.value;
+ $('#editIndex').onchange=e=>{chosen=+e.target.value;refreshDraft()};
+ $$('[data-axis]').forEach(el=>el.onchange=()=>{p[el.dataset.axis]=+el.value;refreshDraft()});
+ $('#editN').value=draft.slots.length;
+ const area=$('#canvas'),g=geometry(draft.slots),styles=layoutStyle(draft.slots);
+ const scale=Math.min((area.clientWidth-32)/(g.w+1.9),(area.clientHeight-32)/(g.h+2.6),66);
+ area.innerHTML='<div class="diagram" style="width:'+g.w*scale+'px;height:'+g.h*scale+'px">'+styles.map((css,i)=>'<button type="button" data-drag="'+i+'" class="'+(i===chosen?'chosen':'')+'" style="'+css+'">'+(i+1)+'</button>').join('')+'</div>';
+ $$('[data-drag]',area).forEach(b=>b.onpointerdown=e=>{
+  e.preventDefault();chosen=Number(b.dataset.drag);const p=draft.slots[chosen],x=p.x,y=p.y;
+  b.setPointerCapture(e.pointerId);b.style.zIndex=22;
+  b.onpointermove=ev=>{
+    p.x=+(x+(ev.clientX-e.clientX)/(scale*1.39)).toFixed(2);p.y=+(y+(ev.clientY-e.clientY)/(scale*2.14)).toFixed(2);
+    b.style.translate=(ev.clientX-e.clientX)+'px '+(ev.clientY-e.clientY)+'px';
+  };
+  b.onpointerup=b.onpointercancel=()=>refreshDraft();
+ });
+}
+function arrange(){
+ const n=+$('#editN').value,k=$('#template').value;check(Number.isInteger(n)&&n>=1&&n<=W.cards[d].length,'张数超出可用范围');
+ const points=layout(k==='keep'||n===1&&k==='wheel'?'grid':k,n);
+ draft.slots=points.map((p,i)=>({label:'牌位 '+(i+1),...draft.slots[i],...(k==='keep'&&draft.slots[i]?{}:p)}));
+ chosen=Math.min(chosen,n-1);refreshDraft();
+}
+function saveDraft(){
+ if(+$('#editN').value!==draft.slots.length)arrange();
+ draft.name=$('#editName').value;draft=validSpread(draft,d);
+ user.library=[draft,...user.library.filter(x=>x.id!==draft.id)];save();filterCat='自定义';filterQ=filterN='';
+}
+function logPage(){
+ main.innerHTML='<section class="widePage"><div class="pageHead"><h1>占卜记录 <small>'+user.records.length+'</small></h1><input class="search" id="find" placeholder="搜索问题、牌面或笔记"></div><div class="log" id="log"></div></section>';
+ function refresh(){
+  const q=$('#find').value.trim();
+  $('#log').innerHTML=user.records.filter(r=>[r.q,r.background,...(r.choices||[]),r.spread.name,r.note,...r.values.map(title),name(r.deck)].join('').includes(q)).map(r=>'<section class="record">'+B('openRecord','<div class="thumbnails">'+r.values.slice(0,3).map(v=>'<img loading="lazy" alt="" class="'+(rev(v)?'reversed':'')+'" src="'+face(v)+'">').join('')+'</div><div><strong>'+esc(r.q||r.spread.name)+'</strong><small>'+esc(name(r.deck)+'　·　'+r.spread.name)+'　·　'+fmt(r.time)+'</small><p>'+esc(r.note||r.values.slice(0,5).map(title).join('　'))+'</p></div>',r.uid,'','logOpen')+I('deleteRecord','删除记录','Trash2',r.uid)+'</section>').join('')||empty(q?'没有匹配的记录':'解读完成后会自动保存在这台设备上。');
+ }
+ $('#find').oninput=refresh;refresh();
+}
+let viewing=null;
+function openRecord(v){
+ viewing=user.records.find(x=>x.uid===v);
+ dialog('record','占卜记录',report(viewing)+'<label class="form">我的笔记<textarea id="note" maxlength="3500">'+esc(viewing.note)+'</textarea></label>','large',B('save','导出','','Download','ghost')+B('saveNote','保存笔记','','Check','solid'));
+}
+
+let draftTheme;
+function theme(t=user.theme){
+ const scroll=modalKind==='theme'?$('.dialogbody',modal).scrollTop:0;
+ if(modalKind==='theme')close();
+ draftTheme=THEME.clean(t);THEME.apply(draftTheme);
+ dialog('theme','外观与主题',THEME.controls(draftTheme),'drawer',B('close','取消','','','ghost')+B('saveTheme','保存外观','','Check','solid'),()=>THEME.apply(user.theme));
+ $('.dialogbody',modal).scrollTop=scroll;
+ $$('[data-theme]',modal).forEach(el=>el.oninput=()=>{
+  const k=el.dataset.theme;
+  if(k==='mode'){const p=el.value==='light'?THEME.light:THEME.standard;return theme({...draftTheme,...Object.fromEntries(['base','panel','text','muted','overlay','accent'].map(k=>[k,p[k]])),mode:el.value})}
+  if(k==='wall'&&el.value==='photo'&&!draftTheme.src){el.value=draftTheme.wall;return act('wallpaper')}
+  draftTheme[k]=el.type==='range'?+el.value:el.value;
+  THEME.apply(draftTheme);
+  if(el.type==='range')el.nextElementSibling.textContent=el.value;
+  if(el.type==='color')el.nextElementSibling.value=el.value;
+ });
+ $$('[data-hex]',modal).forEach(el=>el.oninput=()=>{
+   if(/^#[a-f0-9]{6}$/i.test(el.value)){draftTheme[el.dataset.hex]=el.value;el.previousElementSibling.value=el.value;THEME.apply(draftTheme)}
+ });
+}
+let backDraft;
+function backLibrary(t=user.back){
+ backDraft=BACKS.normalize(t);
+ BACKS.apply(backDraft);
+ const presets=[...BACKS.options];if(backDraft.photo)presets.push(['custom','我的图片']);
+ const body='<div class="backgrid">'+presets.map(([key,label])=>B('chooseBack','<div class="surface">'+BACKS.picture(key)+'</div><span>'+label+'</span>',key,'',backDraft.key===key?'picked':'')).join('')+'</div>'+
+ (backDraft.key==='custom'?'<div class="form"><div class="line"><label>图片适配<select id="backFit">'+['cover','contain','stretch'].map((n,i)=>'<option value="'+n+'" '+(backDraft.fit===n?'selected':'')+'>'+['铺满','完整显示','拉伸'][i]+'</option>').join('')+'</select></label>'+B('forgetBack','移除图片','','Trash2','ghost')+'</div><label>水平位置<input type="range" id="bx" value="'+backDraft.x+'"></label><label>垂直位置<input type="range" id="by" value="'+backDraft.y+'"></label></div>':'')+
+ '<p class="note">两副牌共用此卡背，仅保存在本设备。可选择 5 MB 以内的 JPEG、PNG、WebP 或 GIF 图片。</p>';
+ dialog('backs','卡背库',body,'medium',B('uploadBack','上传图片','','Upload','ghost')+B('saveBack','使用卡背','','Check','solid'),()=>{BACKS.apply(user.back);if(page==='d'||page==='a')desk()});
+ BACKS.apply(backDraft);
+ if(backDraft.key==='custom'){
+  $('#backFit').onchange=e=>{backDraft.fit=e.target.value;BACKS.apply(backDraft)};
+  for(const k of ['x','y'])$('#b'+k).oninput=e=>{backDraft[k]=+e.target.value;BACKS.apply(backDraft)};
+ }
+}
+function settings(){
+ dialog('settings','设置','<div class="form"><div class="brandRow"><img src="wheel.svg" width="52" alt="命运之轮"><div><h2>占卜</h2><p class="note">版本 '+esc(BUILD.version)+'　·　'+(admin?'电脑端':guest?'联动端':'独立端')+'</p></div></div>'+
+ '<div class="line">'+B('backs','卡背库','','Layers','solid')+B('theme','外观与主题','','Palette','ghost')+'</div><h3>抽牌偏好</h3><label class="line between">每次洗牌次数<select id="cuts">'+[1,2,3,4,5,6,7].map(k=>'<option '+(+user.cuts===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label class="tick"><input type="checkbox" id="allow" '+(user.allow?'checked':'')+'>新牌局默认启用塔罗逆位</label>'+
+ '<h3>版本更新</h3><label>公开 GitHub 仓库<input id="repo" autocomplete="off" placeholder="所有者/仓库名" value="'+esc(user.repo)+'"></label>'+
+ '<label class="tick"><input type="checkbox" id="autoUpdate" '+(user.auto?'checked':'')+'>启动时和每 6 小时自动检查</label><p id="update" class="note"></p><div class="line">'+B('checkUpdate','检查更新','','RefreshCw','ghost')+'</div>'+
+ '<h3>本机资料</h3><p class="note">备份包括记录、自建牌阵、收藏和外观。连接凭证不会导出。</p><div class="line">'+B('backup','导出备份','','Download','ghost')+B('restore','导入备份','','Upload','ghost')+'</div>'+B('sources','牌面、牌义与开源说明','','Info','ghost')+'</div>','',B('close','取消','','','ghost')+B('saveSettings','保存设置','','Check','solid'));updateStatus();
+}
+function updateStatus(msg){
+ const box=$('#update');if(!box)return;
+ box.innerHTML=esc(msg||(!user.repo?'填写仓库后，检查正式发布和默认分支的 version.json。':!upd?'可检查版本':(upd.newer?'发现新版本 '+upd.version:'已是最新版本')+' · '+upd.source+' · '+updateTime))+
+ (!msg&&upd?.newer?'　<a target="_blank" rel="noopener noreferrer" href="'+esc(upd.url)+'">查看版本 ↗</a>':'');
+}
+function saveOptions(){
+ const repo=W.repoName($('#repo').value);
+ if(repo!==user.repo)upd=null;
+ Object.assign(user,{repo,repoConfigured:true,cuts:+$('#cuts').value,auto:$('#autoUpdate').checked,allow:$('#allow').checked});save();
+}
+let updating=0;
+async function checkVersion(force=false){
+ const repo=user.repo;if(!repo||(!force&&!user.auto))return;
+ const id=++updating;
+ updateStatus('正在检查…');
+ try{
+  const data=await W.updates(repo,BUILD.version);
+  if(id!==updating||user.repo!==repo)return;
+  upd=data;updateTime=fmt(Date.now());updateStatus();nav();
+  if(upd.newer)toast('发现占卜 '+upd.version+'，可在设置中查看');
+ }catch(e){if(id===updating&&user.repo===repo){updateStatus(e.message);if(force)toast(e.message)}}
+}
+function sources(){
+ const licenses=['tarot-json','obsidian-tarot-practice','lenormand','lenormand-cross','arcanite','fateguide','lucide','qrcode'];
+ dialog('sources','牌面与开源说明','<div class="sources"><h3>两套解读体系</h3><p>114 张牌，134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>覆盖 116 个网站、578 个归并后的资料条目。同一项内按网站去重，每张塔罗牌对照 13 个网站，每张雷诺曼牌 14 个，每副牌阵 11 至 21 个。改编阵的参考范围包括主题、布局和连读方法。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p>'+
+  licenses.map(k=>'<p><a target="_blank" rel="noopener noreferrer" href="vendor/'+k+'-LICENSE.txt">'+k+' ↗</a></p>').join('')+'</div>');
+}
+function pairingHtml(data){
+ const url=data.address+'#join='+data.code;
+ let q=qrcode(0,'M');q.addData(url);q.make();
+ return '<div class="pair"><img alt="手机配对二维码" src="'+q.createDataURL(7,4*7)+'"><h3>用手机相机扫码</h3><p>也可在手机浏览器打开</p><code>'+esc(data.address)+'</code><p>一次性配对码　<b>'+esc(data.code)+'</b></p><p class="note">五分钟内有效。请使用可信的同一局域网，允许本程序访问 Windows 专用网络。局域网连接使用 HTTP。</p></div>';
+}
+async function link(){
+ if(!isHosted)return dialog('link','设备联动','<p>当前是独立版。启动电脑上的「占卜.exe」，点击设备联动，手机扫码即可进入同一局。</p>');
+ if(guest)return dialog('link','设备联动','<p>'+(linked?conn?'正在与电脑共享当前牌桌和今日运势。':'暂时无法连接电脑。请检查 Wi-Fi，或退出联动独立使用。':'当前独立使用。')+'个人外观和笔记只存在本机。</p>','',linked?B('leave','退出联动','','Unplug','ghost'):B('enterPin','输入配对码','','KeyRound','solid'));
+ const data=await api('links');
+ dialog('link','设备联动','<div class="form"><p>手机与电脑连接同一 Wi-Fi 后，可以一起选牌阵、抽牌和解牌。联动会共享桌上的问题、背景、选项、两套牌的当前牌局和今日牌，个人笔记与设置各自保留。</p>'+
+ (data.ips.length?'<label>本机局域网地址<select id="ip">'+data.ips.map(ip=>'<option '+(data.address.includes(ip+':')?'selected':'')+'>'+esc(ip)+'</option>').join('')+'</select></label>':'<p>还未检测到局域网地址。请连接 Wi-Fi 或有线网络后重新打开。</p>')+
+ '<div id="pairBox">'+(data.paired?'<p class="accent">已授权一台设备。重新配对会撤销旧连接。</p>':data.code?pairingHtml(data):'<p class="note">只在可信网络开启，退出桌面应用后自动关闭。手机端可在浏览器收藏此地址。</p>')+'</div></div>','',
+ (data.address?B('disable','关闭联动','','Unplug','ghost'):'')+(data.ips.length?B('enable',data.address?'重新配对':'开启联动','','Wifi','solid'):''));
+}
+function pairForm(msg=''){
+ dialog('pair','连接占卜','<div class="form"><p>'+esc(msg||'请输入电脑「设备联动」中显示的配对码。')+'</p><input id="pin" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="8 位配对码"></div>','',B('local','独立使用','','','ghost')+B('pair','连接','','Wifi','solid'));
+}
+async function join(pin){
+ check(/^\d{8}$/.test(pin),'请输入八位配对码');
+ try{
+ const data=await api('pair','',pin);token=data.token;sessionStorage.setItem('guest',token);linked=true;
+ lastRev=-1;receive(await api('room'));[d,focus]=room.active;page=focus;close();render();toast('已连接电脑');
+ }catch{pairForm('配对码无效或已过期，请重新开启配对。')}
+}
+async function act(action,v='',el=null){
+ const r=page==='start'?{ready:true}:current();
+ if(!r.ready&&(action==='read'||focus==='d'&&(['draw','take','fill','shuffle'].includes(action)||action==='slot'&&!r.values[+v]))){
+   const field=$('#question');
+   try{W.requireQuestion(r.spread,field?.value??r.q)}catch(e){if(modal.open)close();field?.focus();toast(e.message);return}
+ }
+ switch(action){
+ case 'context':detailContext();break;
+ case 'saveContext':{const data=contextData();await commit(t=>{t.background=data.background;t.choices=data.choices});break}
+ case 'go':
+   if(v==='start'||(['d','m'].includes(v)&&page==='start')){
+    focus=v==='m'?'m':'d';go('start');
+   }else go(v);
+   break;
+ case 'startMode':focus=v;render();break;
+ case 'startWith':
+   if(v==='daily-draw'&&focus==='d')go('a');
+   else if(await useSpread(all[d].find(x=>x.id===v),true)&&focus==='m')entry();
+   break;
+ case 'startInput':focus='m';entry();break;
+ case 'resume':[d,focus]=room.active;go(focus);break;
+ case 'close':close();break;
+ case 'deck':dialog('deck','选择牌组','<div class="deckChoice">'+['t','l'].map(x=>B('chooseDeck','<img src="'+(x==='t'?'cards/m10.jpg':'cards/l01.png')+'" alt=""><div><h3>'+name(x)+'</h3><p>'+(x==='t'?'78 张 · 韦特正逆位':'36 张 · 相邻组合与落宫')+'</p></div>'+(d===x?ic('Check'):''),x)).join('')+'</div>');break;
+ case 'chooseDeck':d=v;filterCat=filterQ=filterN='';zoom=1;close();render();break;
+ case 'positions':dialog('positions','牌位顺序','<div class="posList">'+r.spread.slots.map((p,i)=>B('slot','<b>'+(i+1)+'</b> '+esc(p.label)+'<span>'+title(r.values[i])+'</span>',i)).join('')+'</div>');break;
+ case 'zoom':zoom=Math.min(5,Math.max(1,zoom+Number(v)*.5));render();break;
+ case 'inspire':{const field=$('#question'),qs=['这件事从过去到现在，有什么变化？','这段关系中，我需要留意什么？','怎样看待工作中出现的新机会？','我现在忽略了哪些选择？','下一步我可以先做什么？'];let q=qs[W.rand(qs.length)];if(field.value===q)q=qs[(qs.indexOf(q)+1)%qs.length];field.value=q;field.dispatchEvent(new Event('input'));break}
+ case 'spreadPick':spreadPage(true);break;
+ case 'reverse':await commit(t=>{t.allow=!t.allow});if(r.values.some(Boolean))toast('正逆位设置仅作用于余牌');break;
+ case 'shuffle':if(await commit(t=>{for(let i=0;i<user.cuts;i++)t.pool=W.shuffle(t.pool);const cut=W.rand(t.pool.length);t.pool=t.pool.slice(cut).concat(t.pool.slice(0,cut));t.turn++})){ $('.board').classList.add('deal');toast((r.values.some(Boolean)?'余牌':'牌组')+'已洗 '+user.cuts+' 次并切牌')}break;
+ case 'draw':pool();break;
+ case 'take':if(await commit(t=>draw(t,t.values.indexOf(null),+v),{keep:true}))pool();break;
+ case 'daily':if(!complete(r)&&await commit(t=>draw(t,0)))showReport();break;
+ case 'fill':if(v==='pick'){pool();break}await commit(t=>t.values.forEach((x,i)=>{if(!x)draw(t,i)}));break;
+ case 'slot':{
+  const val=r.values[+v];
+  if(focus==='m')picker(+v);
+  else if(val)detail(val);
+  else if(page==='a')await act('daily');
+  else await commit(t=>draw(t,+v));break}
+ case 'sign':picker(0,true);break;
+ case 'setSign':case 'noSign':await commit(t=>{t.sign=v;resetPool(t)});break;
+ case 'read':check(complete(r),'请先补齐 '+r.values.filter(x=>!x).length+' 张牌面');if(await commit(t=>{t.ready=true;t.time=Date.now()}))showReport();break;
+ case 'report':showReport();break;
+ case 'new':case 'clear':if(!r.ready&&r.values.some(Boolean)&&!confirm('确认清空当前牌面？'))return;zoom=1;await commit(t=>fresh(d,focus,t.spread,{allow:user.allow,q:action==='clear'?t.q:'',background:action==='clear'?t.background:'',choices:action==='clear'?t.choices:[]}));window.scrollTo(0,0);break;
+ case 'continue':await commit(t=>{const next=fresh('t','d',all.t.find(x=>x.id==='waite35'),{q:t.q,background:t.background,allow:t.allow});next.pool=W.shuffle(t.pool).slice(0,35);next.continuation=true;return next});window.scrollTo(0,0);break;
+ case 'entry':entry();break;
+ case 'applyEntry':await applyEntry(v==='read');break;
+ case 'place':case 'removeSlot':{
+   const value=v?v+($('#isReverse')?.checked?'-':''):null;
+   await commit(t=>{t.values[pickIndex]=value;t.ready=false;t.uid=uid();t.time=0});break}
+ case 'favorite':user.favorites=user.favorites.includes(v)?user.favorites.filter(x=>x!==v):[v,...user.favorites];save();libraryReload();break;
+ case 'use':await useSpread(findSpread(v));break;
+ case 'preview':preview(findSpread(v));break;
+ case 'editor':editor(findSpread(v));break;
+ case 'arrange':arrange();break;
+ case 'rotateSlot':draft.slots[chosen].a=(draft.slots[chosen].a+90)%360;refreshDraft();break;
+ case 'moveSlot':{let j=chosen+Number(v);if(j<0||j>=draft.slots.length)return;[draft.slots[j],draft.slots[chosen]]=[draft.slots[chosen],draft.slots[j]];chosen=j;refreshDraft();break}
+ case 'delSlot':check(draft.slots.length>1,'至少保留一个牌位');draft.slots.splice(chosen,1);chosen=Math.max(0,chosen-1);refreshDraft();break;
+ case 'addSlot':{check(draft.slots.length<W.cards[d].length,'已达到这副牌的上限');let m=draft.slots.at(-1);draft.slots.push({x:m.x+1,y:m.y,a:0,label:'牌位 '+(draft.slots.length+1)});chosen=draft.slots.length-1;refreshDraft();break}
+ case 'exportSpread':download(findSpread(v).name+'.json',findSpread(v));break;
+ case 'exportDraft':download('牌阵.json',validSpread({...draft,name:$('#editName').value},d));break;
+ case 'saveUse':saveDraft();await useSpread(draft);break;
+ case 'saveSpread':saveDraft();close();go('spreads');break;
+ case 'deleteSpread':if(confirm('删除这个自定义牌阵？')){user.library=user.library.filter(x=>x.id!==v);save();close();go('spreads')}break;
+ case 'importSpread':upload(obj=>{const rows=W.imported(obj,d);user.library.unshift(...rows);save();filterCat='自定义';filterN=filterQ='';d=rows[0].deck;close();go('spreads');toast('已导入 '+rows.length+' 个牌阵')});break;
+ case 'detail':detail(v);break;
+ case 'openRecord':openRecord(v);break;
+ case 'deleteRecord':if(confirm('删除这条占卜记录？')){user.omit=[...(user.omit||[]).slice(-10),v];user.records=user.records.filter(x=>x.uid!==v);save();render()}break;
+ case 'saveNote':viewing.note=$('#note').value;save();close();render();toast('笔记已保存');break;
+ case 'save':{const reading=modalKind==='record'?viewing:r;download('占卜-'+reading.spread.name+'.txt',asText(reading)+(reading.note?'\n\n'+reading.note:''),'text/plain');break}
+ case 'copy':{
+   const str=asText(modalKind==='record'?viewing:r);
+   try{await navigator.clipboard.writeText(str);toast('解读已复制')}catch{dialog('text','复制解读','<textarea readonly rows="12">'+esc(str)+'</textarea>');$('textarea',modal).select()} break}
+ case 'link':await link();break;
+ case 'enable':{const ip=$('#ip').value;await api('enable',ip);await link();break}
+ case 'disable':await api('disable','');close();online=listening=false;syncStatus();toast('联动已关闭');break;
+ case 'leave':case 'local':linked=online=listening=false;sessionStorage.removeItem('guest');token='';restoreRoom();close();render();break;
+ case 'enterPin':pairForm();break;
+ case 'pair':await join($('#pin').value.trim());break;
+ case 'backs':backLibrary();break;
+ case 'chooseBack':backLibrary({...backDraft,key:v});break;
+ case 'forgetBack':backLibrary({key:'eye'});break;
+ case 'uploadBack':upload(async photo=>{const img=new Image();img.src=photo;try{await img.decode();backLibrary({photo,key:'custom'});$('.dialogbody',modal).scrollTop=modal.scrollHeight}catch{toast('图片无法读取，请换一张试试')}},true);break;
+ case 'saveBack':user.back=BACKS.normalize(backDraft);await save();close();toast('已保存卡背');break;
+ case 'theme':theme();break;
+ case 'preset':theme({...THEME.standard,...THEME.presets[v],src:draftTheme.src});break;
+ case 'clearPhoto':theme({...draftTheme,src:'',wall:'mountain'});break;
+ case 'wallpaper':upload(src=>theme({...draftTheme,src,wall:'photo'}),true);break;
+ case 'themeIn':upload(t=>{check(t&&t.base,'主题文件无效');theme(t)});break;
+ case 'themeOut':download('占卜-我的主题.json',draftTheme);break;
+ case 'themeReset':theme(THEME.standard);break;
+ case 'saveTheme':user.theme=THEME.clean(draftTheme);await save();close();toast('已保存外观');break;
+ case 'settings':settings();break;
+ case 'saveSettings':saveOptions();close();nav();checkVersion();toast('设置已保存');break;
+ case 'checkUpdate':saveOptions();check(user.repo,'请先填写仓库地址');await checkVersion(true);break;
+ case 'sources':sources();break;
+ case 'backup':download('占卜-备份-'+today+'.json',{...user,repo:undefined,schema:1});break;
+ case 'restore':upload(obj=>{
+   check(obj?.schema===1&&Array.isArray(obj.records)&&Array.isArray(obj.library),'不是占卜备份');
+   const records=obj.records.slice(0,300).map(x=>W.validateReading(x,true)),library=obj.library.map(s=>validSpread(s,s.deck));
+   if(!confirm('备份将合并到本机记录和牌阵，并恢复备份外观，继续吗？'))return;
+   user.records=[...new Map([...records,...user.records].map(x=>[x.uid,x])).values()].sort((a,b)=>b.time-a.time).slice(0,300);
+   user.library=[...new Map([...library,...user.library].map(x=>[x.id,x])).values()];
+   user.favorites=[...new Set([...user.favorites,...(obj.favorites||[]).filter(x=>typeof x==='string')])];
+   user.back=BACKS.normalize(obj.back);BACKS.apply(user.back);user.theme=THEME.clean(obj.theme);user.cuts=Math.max(1,Math.min(7,+obj.cuts||3));user.allow=obj.allow!==false;
+   THEME.apply(user.theme);save();close();render();toast('已导入备份');
+ });break;
+ }
+}
+document.addEventListener('click',e=>{const el=e.target.closest('button[data-do]');if(!el||el.disabled||busy)return;act(el.dataset.do,el.dataset.v,el).catch(e=>toast(e.message))});
+// One-time import for standalone installations created before the rename.
+async function migrateLocal(){
+ try{
+  if(!localStorage.getItem('divination-room')&&localStorage.getItem('wushu-room')){
+   const old=localStorage.getItem('wushu-room');validateRoom(JSON.parse(old));
+   localStorage.setItem('divination-room',old);
+  }
+  if(indexedDB.databases&&!(await vault('get'))&&(await indexedDB.databases()).some(db=>db.name==='wushu-device')){
+   const old=await vault('get',undefined,'wushu-device');
+   if(old&&JSON.parse(old)?.records)await vault('put',old);
+  }
+ }catch{/* Storage may be unavailable in private browsing. */}
+}
+function restoreRoom(){
+ try{room=validateRoom(JSON.parse(localStorage.getItem('divination-room')))}catch{room={readings:{},daily:{},active:'td'}}
+ [d,focus]=room.active;page=focus;
+}
+try{
+ if(hash.has('admin'))sessionStorage.setItem('admin',token);
+ if(location.hash)history.replaceState(null,'',location.pathname);
+ if(!isHosted)await migrateLocal();
+ const data=admin?await api('profile'):JSON.parse((await vault('get').catch(()=>null))||'null');
+ if(data&&data.records){
+   Object.assign(user,data);user.theme=THEME.clean(data.theme);
+   if(user.repo==='BioPeach/Wushu'||(!user.repo&&!data.repoConfigured&&BUILD.repo))user.repo=BUILD.repo;
+ }
+ user.back=BACKS.normalize(user.back);BACKS.apply(user.back);THEME.apply(user.theme);THEME.media.addEventListener('change',()=>THEME.apply(user.theme));
+ if(admin||guest&&token&&!hash.has('join')){
+   linked=true;
+   try{receive(await api('room'));[d,focus]=room.active;page=focus}
+   catch(e){if(admin)throw e;linked=false;token=''}
+ }else restoreRoom();
+ page='start';focus='d';
+ render();
+ if(guest&&hash.get('join'))await join(hash.get('join'));
+ else if(guest&&!linked)pairForm();
+ setInterval(()=>{if(linked)poll();else if(dateChanged(dateKey())&&page==='a')render()},1050);
+ document.addEventListener('visibilitychange',poll);
+ setInterval(()=>checkVersion(),21600000);checkVersion();
+ if(!isHosted&&location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}catch(e){main.innerHTML='<section class="widePage"><h1>未能打开牌桌</h1><p>'+esc(e.message)+'</p><p>请重新启动占卜，或重新扫描电脑上的配对码。</p></section>';console.error(e)}
+})();
+
+
+
+
+
+
+
+

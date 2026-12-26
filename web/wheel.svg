@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs><linearGradient id="sun" x2="0.3" y2="1"><stop stop-color="#fff0ab"/><stop offset=".6" stop-color="#f5c47d"/><stop offset="1" stop-color="#d79753"/></linearGradient></defs>
+<rect width="256" height="256" rx="56" fill="#10152c"/>
+<g transform="translate(128 128)" stroke="#17203a" stroke-width="6" fill="url(#sun)">
+<circle r="113" stroke="#f5cd88" stroke-width="4"/><circle r="109" fill="none" stroke-width="3"/>
+<circle r="74" fill="none" stroke-width="5"/><circle r="22" fill="none"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-66 0H66M0-66V66M-46-46L46 46M46-46L-46 46"/>
+<path d="M-7-62A7 7 0 0 0 7-62M-7-47A7 7 0 1 0 7-47A7 7 0 1 0-7-47M-7-34H7M31-6V6M42-11L62 0L42 11ZM-53 0A7 7 0 1 0-39 0A7 7 0 1 0-53 0M-12 45q6-6 12 0t12 0M-12 53q6-6 12 0t12 0" stroke-width="4"/>
+<path d="M-10-99H10M0-99V-84M84 9L101 0L84-9M90-5V5M-9 84V101H0Q13 101 8 92Q6 90-9 90M0 90L10 84M-91-9a9 9 0 1 1 0 18a9 9 0 1 1 0-18ZM61-70l6 4-4 5M74 60l-12 12-10-10M64 57l-4-4M-61 70l-6-4 4-5M-73-60l12-12 10 10M-63-57l4 4"/>
+</g></g></svg>

@@ -1,0 +1,1 @@
+{"name":"占卜","short_name":"占卜","lang":"zh-CN","display":"standalone","start_url":"./","scope":"./","theme_color":"#0c1126","background_color":"#0c1126","icons":[{"src":"wheel-192.png","sizes":"192x192","type":"image/png"},{"src":"wheel-512.png","sizes":"512x512","type":"image/png"}]}
