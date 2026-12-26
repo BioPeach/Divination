@@ -27,10 +27,30 @@ function download(filename,content,mime='application/json'){
  const url=URL.createObjectURL(new Blob([typeof content==='string'?content:JSON.stringify(content,null,2)],{type:mime}));
  const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6000);
 }
+async function readableImage(src){
+ if(!src)return false;
+ const img=new Image();
+ img.src=src;
+ try{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0}catch{return false}
+}
+async function prepareArtwork(data){
+ const back=BACKS.normalize(data.back||{}),theme=THEME.clean(data.theme);
+ if(back.photo&&!await readableImage(back.photo)){
+   back.photo='';if(back.key==='custom')back.key='eye';
+ }
+ if(theme.src&&!await readableImage(theme.src))theme.src='';
+ if(theme.wall==='photo'&&!theme.src)theme.wall='mountain';
+ return {back,theme};
+}
 function upload(callback,photo=false){
  const f=$('#upload');f.value='';f.accept=photo?'image/png,image/jpeg,image/webp,image/gif':'.json,application/json';
  f.onchange=async()=>{try{const file=f.files[0];if(!file)return;check(file.size<=(photo?5:25)*1024*1024,'文件过大，请选用较小文件');
- if(photo){const reader=new FileReader();reader.onload=()=>callback(reader.result);reader.readAsDataURL(file)}else await callback(JSON.parse((await file.text()).replace(/^\uFEFF/,'')))}catch(e){toast('导入失败，'+e.message)}};
+ if(photo){
+  check(/^image\/(png|jpe?g|webp|gif)$/i.test(file.type),'请选择 PNG、JPEG、WebP 或 GIF');
+  const src=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(new Error('读取图片失败'));reader.readAsDataURL(file)});
+  check(await readableImage(src),'图片无法读取，请换一张试试');
+  await callback(src);
+ }else await callback(JSON.parse((await file.text()).replace(/^\uFEFF/,'')))}catch(e){toast('导入失败，'+e.message)}};
  f.click();
 }
 const dateKey=()=>{const d=new Date();return [d.getFullYear(),...([d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')))].join('-')};
@@ -505,7 +525,7 @@ async function checkVersion(force=false){
 }
 function sources(){
  const licenses=['tarot-json','obsidian-tarot-practice','lenormand','lenormand-cross','arcanite','fateguide','lucide','qrcode'];
- dialog('sources','牌面与开源说明','<div class="sources"><h3>两套解读体系</h3><p>114 张牌，134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>覆盖 116 个网站、578 个归并后的资料条目。同一项内按网站去重，每张塔罗牌对照 13 个网站，每张雷诺曼牌 14 个，每副牌阵 11 至 21 个。改编阵的参考范围包括主题、布局和连读方法。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p>'+
+ dialog('sources','牌面与开源说明','<div class="sources"><h3>两套解读体系</h3><p>114 张牌，134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>覆盖 116 个网站、578 个归并后的资料条目。同一项内按网站去重，每张塔罗牌对照 13 个网站，每张雷诺曼牌 14 个，每副牌阵 11 至 21 个。改编阵的参考范围包括主题、布局和连读方法。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>开源协议与源码</h3><p>占卜的自有代码按 <a target="_blank" rel="noopener noreferrer" href="AGPL-3.0.txt">GNU AGPL v3.0（仅此版本）</a> 发布。<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(BUILD.repo||'BioPeach/Divination')+'/tree/v'+esc(BUILD.version)+'">查看本版源码 ↗</a></p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p>'+
   licenses.map(k=>'<p><a target="_blank" rel="noopener noreferrer" href="vendor/'+k+'-LICENSE.txt">'+k+' ↗</a></p>').join('')+'</div>');
 }
 function pairingHtml(data){
@@ -615,13 +635,13 @@ async function act(action,v='',el=null){
  case 'backs':backLibrary();break;
  case 'chooseBack':backLibrary({...backDraft,key:v});break;
  case 'forgetBack':backLibrary({key:'eye'});break;
- case 'uploadBack':upload(async photo=>{const img=new Image();img.src=photo;try{await img.decode();backLibrary({photo,key:'custom'});$('.dialogbody',modal).scrollTop=modal.scrollHeight}catch{toast('图片无法读取，请换一张试试')}},true);break;
+ case 'uploadBack':upload(photo=>{backLibrary({photo,key:'custom'});$('.dialogbody',modal).scrollTop=modal.scrollHeight},true);break;
  case 'saveBack':user.back=BACKS.normalize(backDraft);await save();close();toast('已保存卡背');break;
  case 'theme':theme();break;
  case 'preset':theme({...THEME.standard,...THEME.presets[v],src:draftTheme.src});break;
  case 'clearPhoto':theme({...draftTheme,src:'',wall:'mountain'});break;
  case 'wallpaper':upload(src=>theme({...draftTheme,src,wall:'photo'}),true);break;
- case 'themeIn':upload(t=>{check(t&&t.base,'主题文件无效');theme(t)});break;
+ case 'themeIn':upload(async t=>{check(t&&t.base,'主题文件无效');const art=await prepareArtwork({theme:t});check(!t.src||art.theme.src,'主题中的图片无法读取');theme(art.theme)});break;
  case 'themeOut':download('占卜-我的主题.json',draftTheme);break;
  case 'themeReset':theme(THEME.standard);break;
  case 'saveTheme':user.theme=THEME.clean(draftTheme);await save();close();toast('已保存外观');break;
@@ -630,14 +650,15 @@ async function act(action,v='',el=null){
  case 'checkUpdate':saveOptions();check(user.repo,'请先填写仓库地址');await checkVersion(true);break;
  case 'sources':sources();break;
  case 'backup':download('占卜-备份-'+today+'.json',{...user,repo:undefined,schema:1});break;
- case 'restore':upload(obj=>{
+ case 'restore':upload(async obj=>{
    check(obj?.schema===1&&Array.isArray(obj.records)&&Array.isArray(obj.library),'不是占卜备份');
    const records=obj.records.slice(0,300).map(x=>W.validateReading(x,true)),library=obj.library.map(s=>validSpread(s,s.deck));
    if(!confirm('备份将合并到本机记录和牌阵，并恢复备份外观，继续吗？'))return;
+   const art=await prepareArtwork(obj);
    user.records=[...new Map([...records,...user.records].map(x=>[x.uid,x])).values()].sort((a,b)=>b.time-a.time).slice(0,300);
    user.library=[...new Map([...library,...user.library].map(x=>[x.id,x])).values()];
    user.favorites=[...new Set([...user.favorites,...(obj.favorites||[]).filter(x=>typeof x==='string')])];
-   user.back=BACKS.normalize(obj.back);BACKS.apply(user.back);user.theme=THEME.clean(obj.theme);user.cuts=Math.max(1,Math.min(7,+obj.cuts||3));user.allow=obj.allow!==false;
+   user.back=art.back;BACKS.apply(user.back);user.theme=art.theme;user.cuts=Math.max(1,Math.min(7,+obj.cuts||3));user.allow=obj.allow!==false;
    THEME.apply(user.theme);save();close();render();toast('已导入备份');
  });break;
  }
@@ -666,7 +687,7 @@ try{
  if(!isHosted)await migrateLocal();
  const data=admin?await api('profile'):JSON.parse((await vault('get').catch(()=>null))||'null');
  if(data&&data.records){
-   Object.assign(user,data);user.theme=THEME.clean(data.theme);
+   Object.assign(user,data,await prepareArtwork(data));
    if(user.repo==='BioPeach/Wushu'||(!user.repo&&!data.repoConfigured&&BUILD.repo))user.repo=BUILD.repo;
  }
  user.back=BACKS.normalize(user.back);BACKS.apply(user.back);THEME.apply(user.theme);THEME.media.addEventListener('change',()=>THEME.apply(user.theme));

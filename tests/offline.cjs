@@ -26,6 +26,7 @@ fs.mkdirSync('检验',{recursive:true});
    const cached=await p.evaluate(async()=>await Promise.all((await caches.keys()).map(async k=>(await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname))));
    const paths=cached.flat();assert(paths.includes('/season.js')&&paths.includes('/story.js')&&paths.includes('/vendor/elements.js')&&paths.includes('/vendor/reading-index.js')&&paths.includes('/support.js'));assert.equal(paths.filter(k=>k.startsWith('/cards/')).length,114);
    await ctx.setOffline(true);await p.reload();await p.waitForSelector('nav');
+   await require('./images.cjs')(p,'mobile offline');
    const click=(k,v)=>p.locator('[data-do="'+k+'"]'+(v?'[data-v="'+v+'"]':'')).first().click();
    assert.equal(await p.locator('.needGrid button').count(),6);
    assert.equal(await p.locator('.board').count(),0);
@@ -38,8 +39,12 @@ fs.mkdirSync('检验',{recursive:true});
    await click('settings');await click('sources');
    const info=p.locator('.sources');
    assert.match(await info.innerText(),/116 个网站、578 个/);
-   assert.equal(await info.locator('a').count(),8);
-   for(const href of await info.locator('a').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')))){
+   assert.equal(await info.locator('a[href^="vendor/"]').count(),8);
+   assert.equal(await info.locator('a[href="AGPL-3.0.txt"]').count(),1);
+   assert(paths.includes('/AGPL-3.0.txt'));
+   assert.equal(await p.evaluate(async()=> (await (await fetch('AGPL-3.0.txt')).text()).includes('GNU AFFERO GENERAL PUBLIC LICENSE')),true);
+   assert.equal(await info.locator('a[href^="https://github.com/"]').getAttribute('href'),'https://github.com/BioPeach/Divination/tree/v'+await p.evaluate(()=>BUILD.version));
+   for(const href of await info.locator('a[href^="vendor/"]').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')))){
      assert.match(href,/^vendor\/[\w-]+-LICENSE\.txt$/);
      assert.ok(paths.includes('/'+href));
    }

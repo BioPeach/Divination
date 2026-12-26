@@ -18,13 +18,13 @@ try{
  browser=await chromium.launch({channel:'msedge',headless:true,args:['--no-first-run','--disable-background-networking']});
  const make=async(w,h)=>{const tab=await browser.newPage({viewport:{width:w,height:h},hasTouch:w<500,isMobile:w<500,locale:'zh-CN'});await tab.route('https://api.github.com/**',r=>r.fulfill({json:{version:'1.0.1',tag_name:'v1.0.1'}}));tab.setDefaultTimeout(7000);tab.on('pageerror',e=>{console.error(e);errors.push(String(e))});tab.on('console',e=>{if(e.type()==='error')console.log('console',e.text().slice(0,135))});return tab};
  p=await make(1440,900);
- await p.goto(url);await p.waitForSelector('.startGuide');assert.equal(await p.locator('.board').count(),0);await photo(p,'选阵');await click(p,'startWith','three-card-ppf');await photo(p,'桌面');console.log((await p.innerText('body')).slice(0,270));
+ await p.goto(url);await p.waitForSelector('.startGuide');await require('./images.cjs')(p,'desktop');assert.equal(await p.locator('.board').count(),0);await photo(p,'选阵');await click(p,'startWith','three-card-ppf');await photo(p,'桌面');console.log((await p.innerText('body')).slice(0,270));
  await click(p,'settings');await click(p,'backs');await photo(p,'卡背库');
  assert.equal(await p.locator('.backgrid button').count(),9);
  assert.ok(await p.locator('.backgrid img').evaluateAll(list=>list.length===6&&list.every(x=>x.naturalWidth>0)));
  await click(p,'chooseBack','blue');await click(p,'saveBack');await p.waitForSelector('.paint.blue');
  await click(p,'settings');await click(p,'backs');await click(p,'uploadBack');await p.setInputFiles('#upload','web/wheel-512.png');await p.waitForSelector('#bx');await click(p,'saveBack');await p.waitForSelector('.paint.custom');
- await p.reload();await p.waitForSelector('.startGuide .paint.custom');await click(p,'startWith','three-card-ppf');
+ await p.reload();await p.waitForSelector('.startGuide .paint.custom');await click(p,'startWith','three-card-ppf');await p.waitForSelector('.board .paint.custom');
  await click(p,'settings');await click(p,'backs');await click(p,'forgetBack');await click(p,'saveBack');console.log('nine backs + upload OK');
  await click(p,'draw');assert.equal(await p.locator('dialog[open]').count(),0);await p.fill('#question','项目下一步会怎样？');await click(p,'draw');await click(p,'take','3');await p.waitForSelector('.turned');await p.locator('dialog [data-do=fill]').click();p.once('dialog',d=>d.accept());await click(p,'new');await p.waitForSelector('[data-do=shuffle]');console.log('card picker OK');
  await click(p,'link');await click(p,'enable');
@@ -62,7 +62,10 @@ try{
  await click(p,'deck');await click(p,'chooseDeck','l');await click(p,'go','m');await click(p,'entry');await p.fill('#values','心 戒指 信');await click(p,'applyEntry','read');await p.waitForSelector('#reading');
  assert((await p.innerText('#reading')).includes('承诺'));console.log('lenormand OK');
  await click(p,'go','guide');await click(p,'detail','l01');await click(p,'close');assert.equal(await p.locator('.cardTile').count(),36);await click(p,'go','history');await photo(p,'记录');
- await click(p,'theme');await photo(p,'主题');await click(p,'preset','松林');await click(p,'saveTheme');await p.reload();await p.waitForSelector('nav');
+ await click(p,'theme');await photo(p,'主题');
+ await click(p,'wallpaper');await p.setInputFiles('#upload',{name:'damaged.png',mimeType:'image/png',buffer:Buffer.from('broken')});
+ await p.waitForFunction(()=>document.querySelector('#message')?.textContent.includes('图片无法读取'));
+ assert.notEqual(await p.locator('select[data-theme=wall]').inputValue(),'photo');console.log('invalid wallpaper rejected');await click(p,'preset','松林');await click(p,'saveTheme');await p.reload();await p.waitForSelector('nav');
  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--base').trim()),'#072624');
  await click(p,'theme');await click(p,'themeReset');await click(p,'saveTheme');console.log('theme OK');
  await click(p,'go','spreads');await click(p,'editor');await p.fill('#editName','我的六张');await p.fill('#editN','6');await p.selectOption('#template','circle');await click(p,'arrange');await photo(p,'编辑器');await click(p,'saveUse');await p.waitForSelector('.slot:nth-child(6)');console.log('editor OK');
