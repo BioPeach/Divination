@@ -17,7 +17,7 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("占卜")]
 [assembly: AssemblyProduct("占卜")]
-class Divination {
+partial class Divination {
     static readonly string root=AppDomain.CurrentDomain.BaseDirectory;
     static string data,admin,secret="",code="",state="null",address="";
     static volatile bool done;
@@ -129,10 +129,13 @@ class Divination {
         if(!path.StartsWith("/api/") || !h.ContainsKey("X-Divination") || !(post||req[0]=="GET")){Reply(s,404,"{}");return;}
         string token=h["X-Divination"];
         int length=0;
-        if(post && (!h.ContainsKey("Content-Length") || !Int32.TryParse(h["Content-Length"],out length) || length<0 || length>(owner && path=="/api/profile"?26214400:262144))){
+        if(post && (!h.ContainsKey("Content-Length") || !Int32.TryParse(h["Content-Length"],out length) || length<0 || length>(owner && (path=="/api/profile"||path=="/api/sync/push")?26214400:262144))){
             Reply(s,413,"{}");return;
         }
         string body=post?Body(input,length):"";
+        if(owner && post && token==admin && (path.StartsWith("/api/sync/")||path.StartsWith("/api/update/"))){
+            Reply(s,200,Desktop(path,body));return;
+        }
         string response="{}";int status=200;
         lock(gate){
             if(!owner && path=="/api/pair" && post){
@@ -161,7 +164,11 @@ class Divination {
                         ",\"listening\":"+(phone!=null?"true":"false")+(same&&!post?"":",\"room\":"+state)+"}";
                 }else if(!owner)status=403;
                 else if(path=="/api/profile"){
-                    if(post)Write("profile.json",body);
+                    if(post){
+                        if(h.ContainsKey("X-Before-Sync")&&File.Exists(Path.Combine(data,"profile.json")))
+                            File.Copy(Path.Combine(data,"profile.json"),Path.Combine(data,"profile-before-sync.json"),true);
+                        Write("profile.json",body);
+                    }
                     else response=Read("profile.json");
                 }else if(path=="/api/links" && !post){
                     response=Json(new {ips=IPs(),address=address,paired=secret.Length>0,code=DateTime.UtcNow<validUntil?code:""});
@@ -232,6 +239,7 @@ class Divination {
     }
     [STAThread] static void Main(string[] args){
         test=args.Contains("--test");
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         try{
             bool first;
             using(wake=new EventWaitHandle(false,EventResetMode.AutoReset,test?null:@"Local\DivinationDeckApp-1-Wake",out first)){
@@ -255,7 +263,7 @@ class Divination {
                     SetCurrentProcessExplicitAppUserModelID("Divination.WheelOfFortune");
                     Window(url);
                 }
-                done=true;desk.Stop();Revoke();
+                done=true;desk.Stop();Revoke();FinishUpdate();
             }
         }catch(Exception ex){
             if(!test)MessageBox.Show(ex.Message,"占卜",MessageBoxButtons.OK,MessageBoxIcon.Warning);
@@ -263,4 +271,3 @@ class Divination {
         }
     }
 }
-

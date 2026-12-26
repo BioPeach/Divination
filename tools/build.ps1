@@ -29,7 +29,8 @@ $versionText='[assembly: System.Reflection.AssemblyVersion("'+$v.version+'.0")]'
 [IO.File]::WriteAllText((Join-Path (Get-Location) 'build/version.cs'),$versionText)
 $csc=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $out=if($TestOnly){'build\DivinationTest.exe'}else{'占卜.exe'}
-& $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:anycpu /win32icon:web\wheel.ico /resource:build\site.zip,web /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$out" tools\Divination.cs build\version.cs
+& $csc /nologo /codepage:65001 /target:winexe /optimize+ /out:build\Install.exe /r:System.Windows.Forms.dll tools\Install.cs
+if ($LASTEXITCODE -ne 0){throw 'Installer build failed'}
+& $csc /nologo /codepage:65001 /target:winexe /resource:build\Install.exe,installer /r:System.Security.dll /optimize+ /platform:anycpu /win32icon:web\wheel.ico /resource:build\site.zip,web /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$out" tools\Divination.cs tools\Desktop.cs build\version.cs
 if ($LASTEXITCODE -ne 0){throw 'Build failed'}
 Get-Item -LiteralPath $out | Select-Object FullName, Length
-

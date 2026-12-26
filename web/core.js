@@ -156,7 +156,7 @@ async function updates(repo,local,request=fetch){
    return {version:v,source:i?'默认分支':'正式发布',url:'https://github.com/'+path+(i?'':'/releases/tag/'+data.tag_name)};
   }finally{clearTimeout(t)}
  }));
- const list=parts.filter(p=>p.status==='fulfilled').map(p=>p.value).sort((a,b)=>compare(b.version,a.version));
+ const list=parts.filter(p=>p.status==='fulfilled').map(p=>p.value).sort((a,b)=>compare(b.version,a.version)||Number(b.source==='正式发布')-Number(a.source==='正式发布'));
  check(list.length,parts.some(p=>p.reason?.message==='403')?'GitHub 限制了请求频率，请稍后重试':'未读到版本。请检查网络、公开仓库、Release 或 version.json');
  return {...list[0],newer:compare(list[0].version,local)>0};
 }

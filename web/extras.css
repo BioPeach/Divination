@@ -113,3 +113,96 @@ form,.form,.form label,.form input{min-width:0}
 
 
 
+
+/* Reading export */
+.reading .shareReading{flex:none;font-size:.85rem;color:var(--accent);padding:7px 9px;border:1px solid var(--wire);gap:6px}
+.shareSheet{width:min(620px,95vw);background:var(--panel)}
+.shareSheet .dialogbody{padding-top:16px}
+.shareOptions{display:grid;gap:12px}
+.shareOptions fieldset{min-inline-size:0;border:none;margin:0;padding:0;display:flex;align-items:center;gap:10px}
+.shareOptions legend{float:left;color:var(--muted);font-size:.91rem;padding:0;margin-right:6px}
+.shareOptions fieldset label{cursor:pointer;flex:1;position:relative}
+.shareOptions input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;padding:0;margin:0}
+.shareOptions fieldset span{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:calc(var(--radius)*.8);border:1px solid var(--line);padding:9px 4px;line-height:1.5}
+.shareOptions fieldset label:hover span{background:var(--soft)}
+.shareOptions input:checked+span{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent);color:var(--accent);font-weight:600}
+.shareOptions input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.shareOptions .tick{font-size:.92rem;justify-content:flex-end;cursor:pointer;gap:8px}
+.shareLabel,.switchRecord{display:flex;align-items:center;justify-content:space-between}
+.shareLabel{margin:14px 0 8px;gap:5px}
+.switchRecord{flex:none;gap:2px}
+.switchRecord button{width:32px;height:32px}
+#sharePreview{border-radius:var(--radius);background:var(--base);border:1px solid var(--line);max-height:min(43svh,480px);overflow:auto;color:var(--muted);overflow-wrap:anywhere;scrollbar-width:thin}
+#sharePreview img{display:block;width:100%;height:auto}
+#sharePreview .copyPage{display:flex;margin:12px auto}#sharePreview .copyPage+img{border-top:2px solid var(--wire)}
+#sharePreview textarea{display:block;resize:none;height:min(37svh,398px);border:none;line-height:1.8;background:transparent;color:var(--text);font-size:1rem;scrollbar-width:thin}
+#sharePreview textarea:focus-visible{outline-offset:-2px}
+#exportStatus{margin-right:auto;flex:1 1 110px;line-height:1.5}
+#exportStatus:empty{display:none}
+.shotMount{position:fixed;left:-10000px;top:0;pointer-events:none}
+.exportShot{padding:16px;background:var(--base) center / cover no-repeat;color:var(--text);font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;line-height:1.56}
+.exportShot .reading{margin:0;padding:1.65rem 1.8rem;filter:contrast(var(--contrast));background:color-mix(in srgb,var(--panel) max(88%,calc(var(--opacity)*100%)),transparent)}
+.exportShot .essayCards:not(.seasonCards){flex-wrap:wrap;gap:10px;overflow:visible}
+.exportShot .essayCards:not(.seasonCards) .miniFace{flex:0 0 72px;min-height:0}
+.exportShot .essayCards.seasonCards[data-count="5"]{grid-template-columns:repeat(3,66px);gap:10px 32px}
+.exportShot .readBrief:last-child{margin-bottom:0;border-bottom:none;padding-bottom:0}
+.exportShot .printNote{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:680px){
+ .exportShot .reading{padding:1.15rem}
+ .exportShot .essayCards:not(.seasonCards) .miniFace{flex-basis:54px}
+ .exportShot .essayCards.seasonCards[data-count="5"]{grid-template-columns:repeat(3,58px);gap:8px 22px}
+ .exportShot .readBrief .briefRow{grid-template-columns:minmax(0,1fr) minmax(0,max-content)}
+ .shareSheet .dialogfoot{gap:8px}
+ .shareSheet .dialogfoot button{flex:1}
+ #exportStatus{flex-basis:100%;font-size:.82rem}
+ .shareOptions fieldset{gap:7px}
+ .shareOptions legend{font-size:.83rem;margin-right:0}
+ .shareLabel .note{font-size:.82rem}
+}
+@media(max-width:380px){
+ .shareOptions fieldset .ico,.shareSheet .dialogfoot .ico{display:none}
+ .shareOptions fieldset{font-size:.86rem}
+}
+/* History selection */
+.historyPage .pageHead{gap:14px}
+.historyPage .pageHead h1{margin-right:auto}
+.historyPage #find{min-width:0}
+#batchBar:not([hidden]),.batchActions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#batchBar{position:sticky;z-index:5;top:8px;padding:12px 16px;margin-bottom:var(--space);background:var(--panel);border:1px solid var(--wire);border-radius:var(--radius);box-shadow:0 6px 20px #0002}
+#batchBar .tick{cursor:pointer;gap:9px}
+#chosenCount{margin-right:auto}
+.selectRecord{cursor:pointer;padding:10px 16px;gap:16px}
+.selectRecord input{flex:none}
+.selectRecord:hover,.selectRecord:has(input:checked){border-color:var(--accent)}
+.selectRecord:has(input:checked){background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.selectRecord .logOpen{display:flex;align-items:center;padding-block:9px;line-height:1.48}
+.danger{color:color-mix(in srgb,#e64646 66%,var(--text))}
+.danger:hover{color:var(--text);border-color:#e6464688;background:#e6464626}
+@media(max-width:850px){
+ .historyPage #find{order:1}
+ #batchBar{top:5px;padding:10px;gap:8px}
+ .batchActions{width:100%;gap:6px}
+ .batchActions button{font-size:.88rem;padding:8px 4px;gap:4px}
+ .batchActions .ghost,.batchActions .solid{flex:1}
+ .selectRecord{padding:8px 10px;gap:11px}
+ .selectRecord .logOpen{gap:12px;padding-block:0}
+ .historyPage #manageRecords{padding:7px 10px;font-size:.91rem}
+ .historyPage .pageHead{margin-bottom:14px;gap:10px}
+}
+@media(max-width:410px){
+ .batchActions .ico{display:none}
+ #chosenCount{font-size:.8rem}
+ .historyPage .pageHead h1{font-size:1.35rem}
+}
+
+
+.prefLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.prefLinks button{padding:14px 4px;flex-direction:column;font-size:.93rem}
+.prefLinks .ico{color:var(--accent)}
+.plugin{padding:14px;border:1px solid var(--wire);border-radius:var(--radius);display:grid;gap:10px;overflow-wrap:anywhere}
+.plugin h3{margin-top:0}.plugin small{font-size:.8rem;font-weight:400}
+.syncForm summary{color:var(--accent);cursor:pointer}
+.syncForm details>.form{margin-top:14px}
+.syncForm .note:empty,#installMessage:empty{display:none}
+#cancelUpdate[hidden],#stageUpdate[hidden]{display:none}
+@media(max-width:450px){.prefLinks{gap:6px}.prefLinks button{font-size:.81rem}}
