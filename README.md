@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="web/wheel-192.png" alt="命运之轮" width="88">
+  <img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/web/wheel-192.png" alt="命运之轮" width="88">
 
 # 占卜 · Divination
 
@@ -43,7 +43,7 @@
 
 [欢迎来提问，也欢迎补充你熟悉的牌阵和读法。](https://github.com/BioPeach/Divination/issues/new/choose)
 
-![打开占卜，按需要选择牌阵](docs/home.png)
+![打开占卜，按需要选择牌阵](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/home.png)
 
 ## 怎样开始
 
@@ -53,7 +53,7 @@
 
 **已经抽好了牌**，从「解牌」点「直接输入牌阵和牌面」。选择或填写牌阵，按位置录入牌名与正逆位。可以先把牌放上牌桌调整，也可以直接开始解牌。
 
-![选择时间之流后填写问题、洗牌与抽牌](docs/table.png)
+![选择时间之流后填写问题、洗牌与抽牌](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/table.png)
 
 ## 一副牌怎样读成一篇文章
 
@@ -81,7 +81,7 @@
 
 ## 还有哪些方式
 
-![从韦特塔罗切换到其他方式](docs/methods.png)
+![从韦特塔罗切换到其他方式](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/methods.png)
 
 **想看出生盘**，西洋占星可以排本命、行运、比较、组合、次限、太阳弧、太阳返照和月亮返照。点星体查看落座、落宫和相位，放大盘面或隐藏相位线。双人盘分别填写两人的出生时间和地点。比较盘看彼此落宫，组合盘采用中点法。支持整宫、等宫和普拉西德三种分宫。预设地点以城市中心计算，请核对历史时差。推运使用本命宫位，返照从所选时刻起查找下一次回归，按指定固定时差显示。
 
@@ -105,7 +105,7 @@
 
 **配色、阅读和动效**　「外观与主题」提供 10 套预设，可用深色、浅色或跟随系统。文字、面板、背景、主题色和牌背纹样都能单独配色。看长文时可以调字号、标题字体、对比度、界面间距和面板透明度。牌桌还能调牌面大小、圆角、光泽、星光和星盘，或关闭动画、切换轻量渲染。调好的主题可以单独导出、导入或恢复默认。
 
-![九款卡背和自定义图片入口](docs/backs.png)
+![九款卡背和自定义图片入口](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/backs.png)
 
 ## 下载与安装
 
@@ -168,7 +168,7 @@
 
 输出为项目根目录的 `占卜.exe` 和 `build/Divination-Mobile.zip`。两个脚本均可指定 `-Repository '所有者/仓库名'`。维护自己的版本时，先调整 `version.json` 和静态页面的 `web/config.js`，再构建。更新默认分支的版本号或发布新的正式版本可触发旧版提示，单纯提交代码不会自动提高版本号。
 
-应用内的「使用说明」来自 `web/guide.js`，修改后运行 `node tools/guide.cjs` 同步生成图文手册。
+应用内的「使用说明」来自 `web/guide.js`，修改后运行 `node tools/guide.cjs` 同步生成图文手册。更新配图时，先提交图片，再把脚本中的 `imageRevision` 改成这次图片提交的完整哈希，重新生成两份文档。需要离线阅读时可加 `--local` 使用随附的图片。
 
 规则检查使用 Node.js 22 或更新版本。浏览器测试另需本机 Edge、Playwright 和 JSZip。测试使用独立目录及虚构牌局。以下命令从仓库根目录执行。
 

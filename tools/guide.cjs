@@ -28,7 +28,29 @@ out.push('## 常见问题',
  '**手机如何使用？** 和电脑一起抽牌可直接扫码联动。单独部署时下载 Divination-Mobile.zip，解压并将完整目录放在 HTTPS 静态网站。首次联网加载并缓存完成后可离线使用。',
  '**网站更新后仍是旧界面或缺图？** 确认上传了整个解压目录，保留原来的文件名、大小写和子目录。联网打开页面，关闭旧标签页或主屏幕窗口后重新进入。不要直接清除网站数据，以免丢失记录。',
  '解读适合练习和自我观察。欢迎在 [Issues](https://github.com/BioPeach/Divination/issues/new/choose) 补充资料或提交疑问，附上版本、方式、操作步骤和虚构示例即可。');
-const md=out.join('\n\n')+'\n';
-if(process.argv.includes('--check')){
- if(fs.readFileSync(dest,'utf8').replace(/\r\n/g,'\n')!==md)throw Error('使用说明需重新生成');
-}else fs.writeFileSync(dest,md);
+
+// Keep both guides on the same immutable artwork. --local is for offline copies.
+const imageRevision='f7befca2abae6bfaca691700b4fc5f376724e04b';
+const prefix='https://gcore.jsdelivr.net/gh/BioPeach/Divination@'+imageRevision+'/';
+const local=process.argv.includes('--local');
+const check=process.argv.includes('--check');
+const readme=path.join(__dirname,'..','README.md');
+const read=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+function render(file,source){
+ const root=file===readme;
+ const images=new Set();
+ const md=source.replace(/(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^")]+\.png)(?=[" )])/g,(_,start,url)=>{
+  const filePath=url.replace(/^https:\/\/gcore\.jsdelivr\.net\/gh\/BioPeach\/Divination@[a-f0-9]{40}\//,'');
+  const name=root||filePath.startsWith('docs/')?filePath:'docs/'+filePath;
+  if(!/^(?:docs\/[\w-]+|web\/wheel-192)\.png$/.test(name)||!fs.existsSync(path.join(__dirname,'..',name)))throw Error('配图不存在 '+name);
+  images.add(name);
+  return start+(local?(root?name:path.basename(name)):prefix+name);
+ });
+ if(!images.has('docs/table.png'))throw Error('缺少时间之流示例图');
+ if(check){
+  if(read(file)!==md)throw Error(path.basename(file)+' 需要重新生成');
+ }else fs.writeFileSync(file,md);
+ console.log(path.basename(file),images.size,local?'local':imageRevision);
+}
+render(readme,read(readme));
+render(dest,out.join('\n\n')+'\n');

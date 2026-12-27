@@ -12,7 +12,7 @@
 
 [保存、复制和批量导出](#save)　·　[自定义牌阵、主题和组件](#custom)　·　[手机联动与多电脑同步](#sync)　·　[检查更新、自动安装与备份](#update)
 
-![首页按需选阵](home.png)
+![首页按需选阵](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/home.png)
 
 <a id="t"></a>
 
@@ -26,7 +26,7 @@
 
 已经用实体牌抽过一局？在首页选「解牌」和「直接输入牌阵和牌面」，按位置写入牌名与正逆位，再点「开始解牌」。想认识一张牌，可以先去「图鉴」。
 
-![时间之流的提问框和三个位置](table.png)
+![时间之流的提问框和三个位置](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/table.png)
 
 <a id="l"></a>
 
@@ -36,7 +36,7 @@
 
 先看中间谈的是什么，再看左右两张怎样补充它。手动录牌要保留原有顺序。换成九宫格后，再把同一行、同一列和对角线联系起来读。
 
-![首页的十种方式](methods.png)
+![首页的十种方式](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/methods.png)
 
 <a id="bazi"></a>
 
@@ -56,7 +56,7 @@
 
 在「本命」点一个宫位，同时看本宫、对宫和两个三合宫。先看星曜分布与四化，再切「大限」或「流年」，选择对应的时段回看同一宫位。
 
-<img src="bazi.png" alt="八字四柱与大运示例" width="310">　<img src="ziwei.png" alt="紫微十二宫与流年切换示例" width="310">
+<img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/bazi.png" alt="八字四柱与大运示例" width="310">　<img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/ziwei.png" alt="紫微十二宫与流年切换示例" width="310">
 
 <a id="astro"></a>
 
@@ -72,7 +72,7 @@
 
 太阳返照和月亮返照从指定时刻向后寻找下一次回归。想看某年生日附近的日返，可把起点设在生日前几天，核对返照地点与时差。
 
-<img src="astro.png" alt="西洋占星本命盘示例" width="330">
+<img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/astro.png" alt="西洋占星本命盘示例" width="330">
 
 <a id="yi"></a>
 
@@ -132,7 +132,7 @@
 
 「外观与主题」按方式保存。卡背库、插件中心、今日牌桌面小组件和设备联动适用于韦特塔罗与雷诺曼，切回其中一套即可找到这些入口。
 
-![卡背库预设和上传入口](backs.png)
+![卡背库预设和上传入口](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/backs.png)
 
 <a id="sync"></a>
 
