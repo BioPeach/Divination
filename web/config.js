@@ -1,1 +1,1 @@
-window.BUILD={hosted:false,version:"1.1.0",repo:"BioPeach/Divination"};
+window.BUILD={hosted:false,version:"1.2.0",repo:"BioPeach/Divination"};

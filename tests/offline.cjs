@@ -38,7 +38,7 @@ fs.mkdirSync('检验',{recursive:true});
    assert.deepEqual(Object.keys(z.files).filter(k=>k.startsWith('backs/')).sort(),presets.map(k=>'backs/'+k+'.png').sort());
    await click('settings');await click('sources');
    const info=p.locator('.sources');
-   assert.match(await info.innerText(),/116 个网站、578 个/);
+   assert.match(await info.innerText(),/塔罗每张有 41 至 44 个站点，雷诺曼每张有 54 至 55 个/);
    assert.equal(await info.locator('a[href^="vendor/"]').count(),8);
    assert.equal(await info.locator('a[href="AGPL-3.0.txt"]').count(),1);
    assert(paths.includes('/AGPL-3.0.txt'));

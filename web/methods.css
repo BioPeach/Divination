@@ -1,0 +1,57 @@
+/* The original reading table and the standalone methods do not share controls. */
+:root{--gold:var(--accent)}
+#methodBackdrop{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;color:var(--accent)}
+#methodBackdrop svg{width:57vw;position:absolute;left:-29vw;bottom:-23vw;opacity:.09;stroke-width:.42}
+#methodBackdrop svg+svg{top:-9vw;left:auto;right:-21vw;transform:rotate(16deg);width:48vw;opacity:.12}
+:root:not([data-method="t"]) #sky{background-repeat:no-repeat}
+:root:is([data-method="bazi"],[data-method="lots"],[data-method="yi"]) #methodBackdrop:not(:empty):after{content:'';position:absolute;inset:0;opacity:.065;background-image:repeating-radial-gradient(ellipse at 39% 130%,transparent 0 18px,currentColor 19px,transparent 20px 27px);mask-image:linear-gradient(0deg,#000,transparent 86%)}
+.deckBtn,.heroSwitch{border:1px solid var(--wire);border-radius:32px;background:color-mix(in srgb,var(--accent) 9%,var(--panel));color:var(--accent);padding:8px 12px;display:inline-flex;gap:8px;align-items:center}
+.deckBtn:hover,.heroSwitch:hover,.methodGrid button:hover{border-color:var(--accent)}
+.deckBtn strong{font-weight:500}
+.switchLabel{display:none}
+.heroSwitch{gap:12px;padding:9px 16px;margin-bottom:14px;font-size:.98rem}
+.heroSwitch span{padding-left:12px;border-left:1px solid var(--wire);font-size:.88rem;color:var(--text)}
+.methodGrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.methodGrid button{padding:15px;gap:16px;border:1px solid var(--line);background:var(--soft);text-align:left;justify-content:start;min-width:0;white-space:normal;line-height:1.5}
+.methodGrid button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.methodGrid b{font:600 1.18rem var(--title);letter-spacing:.06em}
+.methodGrid small,.methodForm small{color:var(--muted);font-size:.88rem;display:block;margin-top:4px}
+.methodIcon{color:var(--accent);width:50px;flex:none;display:inline-flex}
+.methodIcon svg{width:100%;display:block}
+.methodPage,.methodResult{width:min(880px,92vw);margin:clamp(24px,5vh,68px) auto 110px}
+.methodIntro{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:0 8px 24px}
+.methodIntro h1{margin:9px 0 12px;font-size:clamp(1.8rem,4vw,2.7rem);letter-spacing:.12em}
+.methodIntro p{max-width:38em;color:var(--muted);text-wrap:pretty}
+.methodIntro>svg{width:clamp(90px,14vw,147px);flex:none;color:var(--accent);filter:drop-shadow(0 0 24px var(--wire));stroke-width:1.2}
+.methodForm{border-radius:calc(var(--radius) + 6px);background:var(--layer);border:1px solid var(--wire);padding:clamp(18px,3vw,36px);gap:20px;box-shadow:0 12px 60px #0002}
+.methodForm input,.methodForm select{min-width:0;max-width:100%}
+.methodForm label,.methodForm fieldset,.methodForm>*{min-width:0}
+.methodForm [hidden]{display:none!important}
+.methodSubmit{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px}
+.methodSubmit button{min-width:148px;padding:12px 24px}
+.methodSubmit span{color:var(--accent);font-size:.93rem}
+.methodResult>.line{margin:0 10px 18px}
+.methodReading .readBrief p{font-size:.97rem;margin:.5em 0;line-height:1.85}
+.methodVisual{margin:22px 0}
+.sigChoices{display:flex;gap:10px;flex-wrap:wrap}
+.sigChoices button{padding:10px 18px;border:1px solid var(--line)}
+.sigChoices [aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--soft)}
+.sigInput,.sigDeck{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.sigDeck{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));max-height:320px;overflow:auto;padding:8px 3px}
+.sigDeck button{display:flex;flex-direction:column;padding:9px;background:var(--soft);border:1px solid var(--wire);min-width:0;white-space:normal;justify-content:flex-start}
+.sigDeck button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.sigShelf{display:flex;justify-content:center;align-items:start;gap:clamp(4px,1.2vw,16px);text-align:center}
+.sigShelf figure{max-width:187px;flex:1;min-width:0;margin:0}
+.sigShelf figcaption{font-size:.9rem;color:var(--muted);line-height:1.55;margin-top:10px}
+.sigShelf b{display:block;color:var(--text);font-family:var(--title);font-size:1.08rem}
+.sigArt{display:block;width:100%;filter:drop-shadow(0 6px 9px #0003)}
+.sigDeck .sigArt{max-width:76px;margin:auto auto 4px}
+.sigArt text{font-family:"Microsoft YaHei",sans-serif}
+.sigPreview{background:var(--soft);border-radius:var(--radius);padding:16px;line-height:1.9}
+@media(min-width:1460px){.switchLabel{display:inline-block;border-right:1px solid var(--wire);padding-right:8px;color:var(--muted)}}
+@media(max-width:1360px) and (min-width:851px){#top{padding:0 14px;gap:4px}nav{gap:3px}nav button{padding:0 7px}.brand,.tools{gap:4px}.brandBtn{font-size:1.3rem}.brand em{display:none}.brand .deckBtn{padding:8px}.linkBtn span{display:none}}
+@media(max-width:850px){.methodPage,.methodResult{margin-top:23px}.methodResult .reading{margin:0}.methodIntro{padding:0 0 16px;gap:12px}.methodIntro p{font-size:.9rem}.methodIntro>svg{width:82px}.deckBtn{padding:6px 9px}.heroSwitch{font-size:.92rem;gap:7px;padding:7px 11px}.heroSwitch span{font-size:.84rem;padding-left:8px}}
+@media(max-width:650px){.methodGrid{gap:9px}.methodGrid button{padding:13px 7px;gap:7px;flex-direction:column;text-align:center}.methodGrid b{font-size:1rem}.methodGrid small{font-size:.76rem}.methodIcon{width:38px}.methodIntro>svg{width:66px}.sigShelf b{font-size:.93rem}.sigShelf figcaption{font-size:.75rem}.sigChoices button{padding:9px 12px}.methodForm{padding:16px}.methodSubmit button{width:100%}.methodForm .tick{white-space:normal}.methodPage .sigDeck{grid-template-columns:repeat(auto-fill,minmax(95px,1fr))}.methodGrid .methodIcon{width:43px}}
+@media(max-width:395px){.brandBtn b,.brand em{display:none}.heroSwitch{font-size:.8rem}.heroSwitch>.ico:first-child{display:none}.deckBtn{gap:3px}}
+
+.homePrivacy{display:block;text-align:center;font-size:.79rem;line-height:1.7;color:var(--muted);margin:12px auto 0;max-width:95%;text-wrap:balance}

@@ -45,12 +45,13 @@ function apply(t){
 }
 function controls(t){
  const select=k=>'<label>'+choices[k][0]+'<select data-theme="'+k+'">'+Object.entries(choices[k][1]).map(([v,label])=>'<option value="'+v+'" '+(v===t[k]?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
- const range=ks=>ks.map(k=>{const [label,min,max]=ranges[k];return '<label>'+label+'<input type="range" data-theme="'+k+'" min="'+min+'" max="'+max+'" value="'+t[k]+'"><output>'+t[k]+'</output></label>'}).join('');
+ const cards=['t','l'].includes(document.documentElement.dataset.method);
+ const range=ks=>ks.filter(k=>cards||!['shine','card'].includes(k)).map(k=>{const [label,min,max]=ranges[k];return '<label>'+label+'<input type="range" data-theme="'+k+'" min="'+min+'" max="'+max+'" value="'+t[k]+'"><output>'+t[k]+'</output></label>'}).join('');
  return '<div class="choices presets">'+Object.entries(presets).map(([k,p])=>'<button data-do="preset" data-v="'+k+'"><i style="background:'+ (p.back||standard.back)+';border-color:'+(p.accent||standard.accent)+'"></i>'+k+'</button>').join('')+'</div>'+
  '<section class="themeControls">'+select('mode')+select('wall')+'<div class="line"><button data-do="wallpaper">选择本地壁纸</button><button data-do="clearPhoto">移除</button></div>'+select('fit')+
- '<h3>配色</h3><div class="colorSet">'+Object.entries(colors).map(([k,label])=>'<label>'+label+'<input type="color" data-theme="'+k+'" value="'+t[k]+'"><input type="text" class="hex" maxlength="7" aria-label="'+label+'色值" data-hex="'+k+'" value="'+t[k]+'"></label>').join('')+'</div>'+
+ '<h3>配色</h3><div class="colorSet">'+Object.entries(colors).filter(([k])=>cards||k!=='foil').map(([k,label])=>'<label>'+(k==='back'&&!cards?'渐变色':label)+'<input type="color" data-theme="'+k+'" value="'+t[k]+'"><input type="text" class="hex" maxlength="7" aria-label="'+(k==='back'&&!cards?'渐变':label)+'色值" data-hex="'+k+'" value="'+t[k]+'"></label>').join('')+'</div>'+
  '<h3>背景与透明度</h3>'+range(['overlay','opacity','blur','sky','pos','ypos','contrast'])+
- '<h3>牌桌细节</h3>'+range(['card','shine','stars','halo','round','size','density'])+select('font')+select('motion')+select('quality')+
+ '<h3>显示细节</h3>'+range(['card','shine','stars','halo','round','size','density'])+select('font')+select('motion')+select('quality')+
  '<div class="line"><button data-do="themeOut">导出主题</button><button data-do="themeIn">导入主题</button><button data-do="themeReset">恢复默认</button></div></section>';
 }
 window.THEME={apply,clean,controls,media,presets,light,standard};

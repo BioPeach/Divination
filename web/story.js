@@ -512,7 +512,7 @@ function readingBasis(s){
  return ({
   'waite-cross':'十字阵按韦特第三部第七节排列。',
   'celtic-cross':'本阵采用 Eden Gray 的十字牌位顺序。',
-  'waite42':'六行从右向左，依韦特第三部第八节。',
+  'waite42':'依韦特第三部第八节改编。先选指示牌，六行各七张，从右向左读。',
   'waite35':'续排依韦特第三部第九节。',
   'l-9':'中心定题，四角定范围，再比较横纵与对角。',
   'l-square':'逐行读完，再把中间四张与两条对角线相对照。',
@@ -529,7 +529,7 @@ function basicInfo(r){
  const rows=r.values.map((v,i)=>single(v,r.spread.slots[i].label));
  if(r.sign)rows.unshift(single(r.sign,'指示牌'));
  const source=r.deck==='t'?'韦特牌义简读':'雷诺曼意象';
- return {source,rows,basis:readingBasis(r.spread)};
+ return {source,rows,basis:readingBasis(r.spread)||window.ReviewNotes?.[r.spread.id]||''};
 }
 W.interpret=r=>({...interpret(r),basic:basicInfo(r)});
 })();

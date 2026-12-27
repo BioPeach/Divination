@@ -134,7 +134,7 @@ function open(records,{content,ic,download}){
  const btn=(id,body,cls='')=>'<button type="button" id="'+id+'" class="'+cls+'">'+body+'</button>';
  box.className='shareSheet';
  box.setAttribute('aria-labelledby','shareTitle');
- box.innerHTML='<div class="dialoghead"><h2 id="shareTitle">'+(batch?'批量导出 · '+records.length+' 条':'导出牌局')+'</h2>'+
+ box.innerHTML='<div class="dialoghead"><h2 id="shareTitle">'+(batch?'批量导出 · '+records.length+' 条':records[0].method?'导出解读':'导出牌局')+'</h2>'+
   '<button type="button" id="dismissExport" class="icon" aria-label="关闭">'+ic('X')+'</button></div>'+
   '<div class="dialogbody">'+
    '<div class="shareOptions"><fieldset><legend>导出形式</legend>'+choice('format','text','纯文案','Copy',true)+choice('format','image','图文','Image')+'</fieldset>'+
@@ -169,7 +169,7 @@ function open(records,{content,ic,download}){
    get('#pageNo').textContent=(pos+1)+' / '+records.length;
    get('#prevRecord').disabled=!pos;get('#nextRecord').disabled=pos===records.length-1;
   }
-  get('#exportHint').textContent=(batch?'单条预览 · ':'')+(brief?'牌位、牌面与基础牌义':'基础牌义与完整牌阵详解');
+  get('#exportHint').textContent=(batch?'单条预览 · ':'')+(records[pos].method?(brief?'图示与基础信息':'基础信息与完整解读'):(brief?'牌位、牌面与基础牌义':'基础牌义与完整牌阵详解'))+(['bazi','ziwei','astro'].includes(records[pos].method)?' · 分享前请检查出生资料':'');
   preview.textContent='正在生成预览…';
   try{
    const entry=content(records[pos],opts);
@@ -197,7 +197,7 @@ function open(records,{content,ic,download}){
    status.textContent=pages.length>1?'本局分为 '+pages.length+' 张图，下载可保存全部。':zip?(picture?'每局含 TXT 和解牌图片':'每局一份 TXT'):'';
    copy.disabled=save.disabled=false;
   }catch(e){
-   if(active(id))preview.textContent=picture?'解牌图片生成失败，请重试或改用纯文案。':'无法读取这条记录，请检查牌局。';
+   if(active(id))preview.textContent=picture?'图片生成失败，请重试或改用纯文案。':'无法读取这条记录，请检查输入。';
   }
  }
  const allText=opts=>records.map(r=>content(r,opts).text).join('\n\n──────────\n\n');

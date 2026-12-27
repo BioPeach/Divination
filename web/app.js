@@ -61,6 +61,9 @@ let token=hash.get('admin')||sessionStorage.getItem(admin?'admin':'guest')||'';
 let guest=isHosted&&!admin,linked=false,lastRev=-1,today=dateKey(),polling=false,busy=false,conn=false,listening=false,online=false;
 let user={back:BACKS.normalize(),theme:THEME.clean(),library:[],extensions:[],favorites:[],records:[],autoInstall:false,repo:BUILD.repo,auto:true,cuts:3,allow:true};
 let room={active:'td',readings:{},daily:{}},page='d',d='t',focus='d',zoom=1,lastEdit=0,pending,upd,updateTime='',pickIndex=0;
+let other='',sessionReading=null;
+const method=()=>other||d;
+const activeTheme=()=>MethodUI.palette(method(),user);
 const sid=()=>d+focus;
 const table=(o,key)=>key[1]==='a'?o.daily:o.readings;
 function current(o=room,key=sid()){
@@ -161,9 +164,38 @@ async function commit(fn,{keep=false,show=true,key=sid(),background=false}={}){
  }catch(e){toast(e.message||'未能同步，请稍后重试');return false}
  finally{busy=false}
 }
+function enhanceReading(scope,r){
+ if(r?.method)METHODS[r.method].enhance?.(scope.querySelector('.methodVisual'),{...r.input,question:r.q});
+}
+function methodPage(){
+ const k=other;
+ if(page==='outcome'&&sessionReading){
+   main.innerHTML='<section class="methodResult"><div class="line between">'+B('again',k==='astro'?'切换星盘 / 修改资料':'重新开始','','RefreshCw','ghost')+B('deck','切换方式','','LayoutGrid','ghost')+'</div>'+report(sessionReading)+'</section>';
+   enhanceReading(main,sessionReading);
+   return;
+ }
+ main.innerHTML=MethodUI.form(k,sessionReading);
+ const f=$('#methodForm');
+ METHODS[k].mount?.(f);
+ f.onsubmit=e=>{
+   e.preventDefault();
+   const warn=$('.methodSubmit span',f);
+   try{
+     const q=f.elements.question.value.trim();
+     check(k!=='yi'||q,'请先写下要问的事');
+     const input=METHODS[k].read(f);
+     sessionReading=MethodUI.record({method:k,input,uid:uid(),q,time:Date.now()});
+     if(!MethodUI.personal(k)||f.elements.storeChart.checked){
+       DeskSync.stamp(user,'records',[sessionReading.uid]);
+       user.records=[sessionReading,...user.records].slice(0,300);save();
+     }
+     go('outcome');
+   }catch(e){warn.textContent=e.message;f.querySelector(':invalid')?.focus()}
+ };
+}
 function nav(){
- const tabs=[['d','抽牌','Layers'],['a','今日运势','Sun'],['m','解牌','BookOpen'],['spreads','牌阵库','LayoutGrid'],['guide','图鉴','BookOpenText'],['history','记录','History']];
- top.innerHTML='<div class="brand">'+B('go','<img width="42" height="42" src="wheel.svg" alt="命运之轮"><b>占卜</b>','start','','brandBtn','aria-label="占卜 · 返回选阵"')+'<em></em>'+B('deck',name(d)+ic('ChevronDown',15),'','','deckBtn')+'</div><nav>'+tabs.map(([k,t,icon])=>B('go','<span>'+t+'</span>',k,icon,page===k?'selected':'')).join('')+'</nav><div class="tools">'+B('link','<span>设备联动</span>','','MonitorSmartphone','linkBtn','aria-label="设备联动"')+I('theme','外观与主题','Palette')+I('settings','设置','Settings','',upd?.newer?'dot':'')+'</div>';syncStatus();
+ const tabs=other?[['method',MethodUI.meta[other][2],'Sparkles'],...(sessionReading?[['outcome','查看解读','BookOpen']]:[]),['history','记录','History']]:[['d','抽牌','Layers'],['a','今日运势','Sun'],['m','解牌','BookOpen'],['spreads','牌阵库','LayoutGrid'],['guide','图鉴','BookOpenText'],['history','记录','History']];
+ top.innerHTML='<div class="brand">'+B('go','<img width="42" height="42" src="wheel.svg" alt="命运之轮"><b>占卜</b>','start','','brandBtn','aria-label="占卜 · 返回选阵"')+'<em></em>'+B('deck','<span class="switchLabel">切换方式</span><strong>'+MethodUI.meta[method()][0]+'</strong>'+ic('ChevronDown',15),'','','deckBtn')+'</div><nav>'+tabs.map(([k,t,icon])=>B('go','<span>'+t+'</span>',k,icon,page===k?'selected':'')).join('')+'</nav><div class="tools">'+(other?'':B('link','<span>设备联动</span>','','MonitorSmartphone','linkBtn','aria-label="设备联动"'))+I('theme','外观与主题','Palette')+I('settings','设置','Settings','',upd?.newer?'dot':'')+'</div>';syncStatus();
 }
 function layoutStyle(slots){
  const g=geometry(slots);return g.points.map(p=>'left:'+p.x+'%;top:'+p.y+'%;width:'+100/g.w+'%;--angle:'+p.a+'deg;');
@@ -254,15 +286,16 @@ function startGuide(){
   return B('startWith',mini(s)+'<span class="needText"><strong>'+label+'</strong><small>'+hint+'</small><span>'+esc(s.name)+' · '+s.slots.length+' 张 · '+W.policy(s).title+'</span></span>',id,'','need');
  }).join('');
  const backs=Array.from({length:3},()=>'<div class="surface">'+BACKS.picture(user.back.key)+'</div>').join('');
- main.innerHTML='<section class="startGuide"><div class="introLine"><div><div class="eyebrow">'+name(d)+'　·　选择牌阵</div>'+
+ main.innerHTML='<section class="startGuide"><div class="introLine"><div>'+B('deck','<b>'+name(d)+'</b><span>切换占卜方式</span>'+ic('ChevronDown',16),'','LayoutGrid','heroSwitch')+''+
    '<h1>这次想了解什么？</h1><p>'+(manual?'先选牌阵，再填入你已有的牌面。':'选一个想了解的方向，再开始抽牌。')+'</p>'+
    '<div class="modeBar">'+mode('d','抽牌','Layers')+mode('m','解牌','BookOpen')+'</div></div><div class="fanArt" aria-hidden="true">'+backs+'</div></div>'+
    '<div class="needGrid">'+tiles+'</div><div class="guideActions">'+B('go','查看全部 '+spreads().length+' 套牌阵','spreads','LayoutGrid','ghost')+
    (manual?B('startInput','直接输入牌阵和牌面','','Pencil','ghost'):'')+
-   (resume?B('resume','继续上次牌局 · '+esc(last.spread.name),'','History','ghost'):'')+'</div></section>';
+   (resume?B('resume','继续上次牌局 · '+esc(last.spread.name),'','History','ghost'):'')+'</div><small class="homePrivacy">排盘与解读在本机完成，默认不上传您的问题、出生资料和记录。</small></section>';
 }
 function render(){
- clearTimeout(pending);nav();
+ clearTimeout(pending);MethodUI.paint(method(),user);nav();
+ if(other&&page!=='history')return methodPage();
  if(page==='start')startGuide();else if('dma'.includes(page))desk();else if(page==='spreads')spreadPage();else if(page==='guide')guide();else logPage();
 }
 function briefHTML({source,rows},expanded){
@@ -271,7 +304,9 @@ function briefHTML({source,rows},expanded){
  return '<section class="readBrief" aria-label="基础牌义"><h3>基础牌义<small>'+esc(source)+' · '+rows.length+' 张</small></h3>'+
    rows.slice(0,cut).map(row).join('')+(cut<rows.length?'<details><summary>其余 '+(rows.length-cut)+' 张牌的基础信息</summary>'+rows.slice(cut).map(row).join('')+'</details>':'')+'</section>';
 }
-function report(r,{article=interpret(r),printing=false,brief=false,note=''}={}){
+function report(r,{article,printing=false,brief=false,note=''}={}){
+ if(r.method)return MethodUI.present(r,{brief,printing,notes:!!note},fmt,B).html();
+ article=article||interpret(r);
  const tarot=r.deck==='t',count=article.paragraphs.join('').length;
  const seasonal=r.spread.id==='t-四季牌阵'&&r.values.length===5;
  const strip=r.values.map((v,i)=>{
@@ -289,18 +324,19 @@ function report(r,{article=interpret(r),printing=false,brief=false,note=''}={}){
  (more?B('continue','余牌续排三十五张','','ArrowRight','solid'):'')+'</article>';
 }
 function exportContent(r,{brief,notes}){
+ if(r.method)return MethodUI.present(r,{brief,notes,printing:true},fmt,B);
  const article=interpret(r),{basic,paragraphs}=article;
  const note=notes&&r.note?String(r.note):'';
  const rows=basic.rows.map(a=>[a.label,a.name+a.orientation,a.text].join('　')).join('\n');
  const text=['占卜 · '+name(r.deck)+' · '+r.spread.name,r.q,fmt(r.time),'基础牌义 · '+basic.source+'\n'+rows,
-     ...(brief?[]:['牌阵详解',...paragraphs,basic.basis]),note?'我的笔记\n'+note:''].filter(Boolean).join('\n\n');
+     ...(brief?[]:[basic.basis,'牌阵详解',...paragraphs]),note?'我的笔记\n'+note:''].filter(Boolean).join('\n\n');
  return {text,html:()=>report(r,{article,printing:true,brief,note})};
 }
 function exportReadings(items){
  if(!items.length)return;
  ExportSheet.open(items,{content:exportContent,ic,download});
 }
-function showReport(){setTimeout(()=>$('#reading')?.scrollIntoView({behavior:user.theme.motion==='on'?'smooth':'instant'}),50)}
+function showReport(){setTimeout(()=>$('#reading')?.scrollIntoView({behavior:activeTheme().motion==='on'?'smooth':'instant'}),50)}
 function pool(){
  const r=current(),i=r.values.indexOf(null);
  if(i<0){close();return}
@@ -312,7 +348,7 @@ function pool(){
 function detail(v){
  const c=card(v),r=rev(v);
  dialog('detail',c.name,'<div class="zoomCard"><img src="'+face(v)+'" alt="'+esc(c.name)+'" class="'+(r?'reversed':'')+'"><div><span class="eyebrow">'+esc(c.en)+'　·　'+(c.pip||c.group)+'</span>'+
- (c.suit==='l'?'<h3>组合意象</h3><p>'+c.up+'</p><p>'+esc(W.explain(v))+'</p>':'<p>'+esc(W.explain(v).split('\n')[0])+'</p><h3 class="'+(!r?'accent':'')+'">正位</h3><p>'+c.up+'</p><p class="subtle">'+esc(W.explain(c.id).split('\n')[1])+'</p><h3 class="'+(r?'accent':'')+'">逆位</h3><p>'+c.down+'</p><p class="subtle">'+esc(W.explain(c.id+'-').split('\n')[1])+'</p><p class="note">韦特《塔罗图解钥匙》第三部 · '+(c.suit==='m'?'§3':c.id==='c02'?'§2、§4':'§2')+'</p>')+'</div></div>','medium');
+ (c.suit==='l'?'<h3>组合意象</h3><p>'+c.up+'</p><p>'+esc(W.explain(v))+'</p>':'<p>'+esc(W.explain(v).split('\n')[0])+'</p><h3 class="'+(!r?'accent':'')+'">正位</h3><p>'+c.up+'</p><p class="subtle">'+esc(W.explain(c.id).split('\n')[1])+'</p><h3 class="'+(r?'accent':'')+'">逆位</h3><p>'+c.down+'</p><p class="subtle">'+esc(W.explain(c.id+'-').split('\n')[1])+'</p><p class="note">韦特《塔罗图解钥匙》第三部 · '+(c.suit==='m'?'§3':c.id==='c02'?'§2、§4':'§2')+'</p>')+'<p class="subtle">'+esc(ReviewNotes[c.id]||'')+'</p></div></div>','medium');
 }
 let entryData;
 function entryByName(name){
@@ -405,7 +441,7 @@ function spreadPage(popup=false){
 const findSpread=id=>spreads().find(s=>s.id===id);
 function preview(s){
  const mine=s.cat==='自定义';
- dialog('preview',s.name,mini(s)+'<p>'+esc(s.info)+'</p><p class="note">'+W.policy(s).title+'　'+esc(W.policy(s).why)+'</p><ol class="labels">'+s.slots.map(p=>'<li>'+esc(p.label)+'</li>').join('')+'</ol>','medium',
+ dialog('preview',s.name,mini(s)+'<p>'+esc(s.info)+'</p>'+(ReviewNotes[s.id]?'<p>'+esc(ReviewNotes[s.id])+'</p>':'')+'<p class="note">'+W.policy(s).title+'　'+esc(W.policy(s).why)+'</p><ol class="labels">'+s.slots.map(p=>'<li>'+esc(p.label)+'</li>').join('')+'</ol>','medium',
  (mine?I('deleteSpread','删除','Trash2',s.id):'')+I('exportSpread','导出','Download',s.id)+B('editor',mine?'编辑':'复制编辑',s.id,'Pencil','ghost')+B('use','使用牌阵',s.id,'Check','solid'));
 }
 async function useSpread(s,cleanStart=false){
@@ -489,13 +525,13 @@ function logPage(){
  }
  function refresh(){
   const q=search.value.trim();
-  visible=user.records.filter(r=>[r.q,r.background,...(r.choices||[]),r.spread.name,r.note,...r.values.map(title),name(r.deck)].join('').includes(q));
+  visible=user.records.filter(r=>[r.q,r.background,...(r.choices||[]),r.spread.name,r.note,...r.values.map(title),r.method?MethodUI.meta[r.method][0]:name(r.deck)].join('').includes(q));
   $('#logTotal').textContent=q?visible.length+' / '+user.records.length:user.records.length;
   manage.disabled=!user.records.length;
   manage.textContent=selecting?'清空选择':'批量管理';
   manage.setAttribute('aria-pressed',String(selecting));bar.hidden=!selecting;
   list.innerHTML=visible.map(r=>{
-   const preview='<div class="thumbnails">'+r.values.slice(0,3).map(v=>'<img loading="lazy" alt="" class="'+(rev(v)?'reversed':'')+'" src="'+face(v)+'">').join('')+'</div><div><strong>'+esc(r.q||r.spread.name)+'</strong><small>'+esc(name(r.deck)+'　·　'+r.spread.name)+'　·　'+fmt(r.time)+'</small><p>'+esc(r.note||r.values.slice(0,5).map(title).join('　'))+'</p></div>';
+   const preview=r.method?'<span class="methodIcon">'+MethodUI.emblem(r.method)+'</span><div><strong>'+esc(r.q||r.spread.name)+'</strong><small>'+esc(r.spread.name)+' · '+fmt(r.time)+'</small><p>'+esc(r.note||'')+'</p></div>':'<div class="thumbnails">'+r.values.slice(0,3).map(v=>'<img loading="lazy" alt="" class="'+(rev(v)?'reversed':'')+'" src="'+face(v)+'">').join('')+'</div><div><strong>'+esc(r.q||r.spread.name)+'</strong><small>'+esc(name(r.deck)+'　·　'+r.spread.name)+'　·　'+fmt(r.time)+'</small><p>'+esc(r.note||r.values.slice(0,5).map(title).join('　'))+'</p></div>';
    if(selecting)return '<label class="record selectRecord"><input type="checkbox" value="'+esc(r.uid)+'"><span class="logOpen">'+preview+'</span></label>';
    return '<section class="record">'+B('openRecord',preview,r.uid,'','logOpen')+I('deleteRecord','删除记录','Trash2',r.uid)+'</section>';
   }).join('')||empty(q?'没有匹配的记录':'解读完成后会自动保存在这台设备上。');
@@ -525,6 +561,7 @@ function removeRecords(records,hidden=0){
  const warning=hidden?'其中 '+hidden+' 条不在当前搜索结果中。':'';
  if(!confirm('确定删除这 '+ids.size+' 条占卜记录及其笔记吗？'+warning+'删除后无法撤销。'))return false;
  // Preserve the previous version's suppression list for active tables. Other deletions use syncMarks.
+ if(ids.has(sessionReading?.uid))sessionReading=null;
  const active=new Set([...Object.values(room.readings),...Object.values(room.daily)].map(x=>x.uid));
  const omitted=new Set([...(user.omit||[]),...ids]);
  user.omit=[...omitted].filter(id=>active.has(id));
@@ -535,15 +572,16 @@ function removeRecords(records,hidden=0){
 let viewing=null;
 function openRecord(v){
  viewing=user.records.find(x=>x.uid===v);if(!viewing){logPage();return}
- dialog('record','占卜记录',report(viewing)+'<label class="form">我的笔记<textarea id="note" maxlength="3500">'+esc(viewing.note)+'</textarea></label>','large',B('save','导出牌局','','Download','ghost')+B('saveNote','保存笔记','','Check','solid'));
+ dialog('record','占卜记录',report(viewing)+'<label class="form">我的笔记<textarea id="note" maxlength="3500">'+esc(viewing.note)+'</textarea></label>','large',B('save',viewing.method?'导出解读':'导出牌局','','Download','ghost')+B('saveNote','保存笔记','','Check','solid'));
+ enhanceReading(modal,viewing);
 }
 
 let draftTheme;
-function theme(t=user.theme){
+function theme(t=activeTheme()){
  const scroll=modalKind==='theme'?$('.dialogbody',modal).scrollTop:0;
  if(modalKind==='theme')close();
  draftTheme=THEME.clean(t);THEME.apply(draftTheme);
- dialog('theme','外观与主题',THEME.controls(draftTheme),'drawer',B('close','取消','','','ghost')+B('saveTheme','保存外观','','Check','solid'),()=>THEME.apply(user.theme));
+ dialog('theme','外观与主题',THEME.controls(draftTheme),'drawer',B('close','取消','','','ghost')+B('saveTheme','保存外观','','Check','solid'),()=>MethodUI.paint(method(),user));
  $('.dialogbody',modal).scrollTop=scroll;
  $$('[data-theme]',modal).forEach(el=>el.oninput=()=>{
   const k=el.dataset.theme;
@@ -698,9 +736,9 @@ async function stageRelease(){
 
 function settings(){
  dialog('settings','设置','<div class="form"><div class="brandRow"><img src="wheel.svg" width="52" alt="命运之轮"><div><h2>占卜</h2><p class="note">版本 '+esc(BUILD.version)+'　·　'+(admin?'电脑端':guest?'联动端':'独立端')+'</p></div></div>'+
- '<div class="line">'+B('backs','卡背库','','Layers','solid')+B('theme','外观与主题','','Palette','ghost')+'</div>'+
- '<h3>同步与组件</h3><div class="prefLinks">'+B('syncPanel','多电脑同步','','RefreshCw','ghost')+B('plugins','插件中心','','LayoutGrid','ghost')+B('widget','桌面小组件','','CalendarDays','ghost')+'</div>'+
- '<p class="note">桌面小组件可单独显示今日牌。使用时请保持主窗口打开，可以最小化。</p><h3>抽牌偏好</h3><label class="line between">每次洗牌次数<select id="cuts">'+[1,2,3,4,5,6,7].map(k=>'<option '+(+user.cuts===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label class="tick"><input type="checkbox" id="allow" '+(user.allow?'checked':'')+'>新牌局默认启用塔罗逆位</label>'+
+ '<div class="line">'+(other?'':B('backs','卡背库','','Layers','solid'))+B('theme','外观与主题','','Palette','ghost')+'</div>'+
+ '<h3>同步与组件</h3><div class="prefLinks">'+B('syncPanel','多电脑同步','','RefreshCw','ghost')+(other?'':B('plugins','插件中心','','LayoutGrid','ghost')+B('widget','桌面小组件','','CalendarDays','ghost'))+'</div>'+
+ (other?'<p class="note">当前方式独立使用。切换至韦特塔罗或雷诺曼可使用牌桌联动和今日牌组件。</p>':'<p class="note">桌面小组件可单独显示今日牌。使用时请保持主窗口打开，可以最小化。</p><h3>抽牌偏好</h3><label class="line between">每次洗牌次数<select id="cuts">'+[1,2,3,4,5,6,7].map(k=>'<option '+(+user.cuts===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label class="tick"><input type="checkbox" id="allow" '+(user.allow?'checked':'')+'>新牌局默认启用塔罗逆位</label>')+
  '<h3>版本更新</h3><label>公开 GitHub 仓库<input id="repo" autocomplete="off" placeholder="所有者/仓库名" value="'+esc(user.repo)+'"></label>'+
  '<label class="tick"><input type="checkbox" id="autoUpdate" '+(user.auto?'checked':'')+'>启动时和每 6 小时自动检查</label>'+
  (admin?'<label class="tick"><input type="checkbox" id="autoInstall" '+(user.autoInstall?'checked':'')+'>自动下载并在退出时安装正式版</label><p class="note">仅支持官方仓库。安装前核对版本与 SHA-256，保留上一版程序和本机资料。</p>':'')+
@@ -731,7 +769,7 @@ function saveOptions(){
  if(repo!==user.repo)upd=null;
  const autoInstall=!!$('#autoInstall')?.checked;
  if(admin&&(user.autoInstall&&!autoInstall||repo!==user.repo)){queued=false;installMessage='';desktopCall('update/cancel').catch(e=>toast(e.message))}
- Object.assign(user,{repo,repoConfigured:true,autoInstall,cuts:+$('#cuts').value,auto:$('#autoUpdate').checked,allow:$('#allow').checked});save();
+ Object.assign(user,{repo,repoConfigured:true,autoInstall,cuts:$('#cuts')?+$('#cuts').value:user.cuts,auto:$('#autoUpdate').checked,allow:$('#allow')?.checked??user.allow});save();
 }
 let updating=0;
 async function checkVersion(force=false){
@@ -747,7 +785,7 @@ async function checkVersion(force=false){
 }
 function sources(){
  const licenses=['tarot-json','obsidian-tarot-practice','lenormand','lenormand-cross','arcanite','fateguide','lucide','qrcode'];
- dialog('sources','牌面与开源说明','<div class="sources"><h3>两套解读体系</h3><p>114 张牌，134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>覆盖 116 个网站、578 个归并后的资料条目。同一项内按网站去重，每张塔罗牌对照 13 个网站，每张雷诺曼牌 14 个，每副牌阵 11 至 21 个。改编阵的参考范围包括主题、布局和连读方法。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>开源协议与源码</h3><p>占卜的自有代码按 <a target="_blank" rel="noopener noreferrer" href="AGPL-3.0.txt">GNU AGPL v3.0（仅此版本）</a> 发布。<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(BUILD.repo||'BioPeach/Divination')+'/tree/v'+esc(BUILD.version)+'">查看本版源码 ↗</a></p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p>'+
+ dialog('sources','牌面与开源说明','<div class="sources"><h3>十种占卜方式</h3><p>默认韦特塔罗。塔罗和雷诺曼共 114 张牌、134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>本次逐牌复核，塔罗每张有 41 至 44 个站点，雷诺曼每张有 54 至 55 个。八种新增方法共整理 701 篇资料，每种按整套方法统计。各站可能使用同一原典。阵式改编与同名异版另行区分，不按网页数量表决。</p><p>四柱和紫微以历法排盘，周易取经文，六十甲子签读签诗，西洋占星依星历计算。基珀按传统序号，卢恩用 24 枚古弗萨克符号，潮汐花园为原创神谕卡。各自的读法和局限见解读末尾。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>开源协议与源码</h3><p>占卜的自有代码按 <a target="_blank" rel="noopener noreferrer" href="AGPL-3.0.txt">GNU AGPL v3.0（仅此版本）</a> 发布。<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(BUILD.repo||'BioPeach/Divination')+'/tree/v'+esc(BUILD.version)+'">查看本版源码 ↗</a></p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p><p>排盘所用 iztro、lunar-typescript、Astronomy Engine 的 MIT 许可随离线模块保留。神谕卡、符石与基珀图形为本项目绘制。</p>'+
   licenses.map(k=>'<p><a target="_blank" rel="noopener noreferrer" href="vendor/'+k+'-LICENSE.txt">'+k+' ↗</a></p>').join('')+'</div>');
 }
 function pairingHtml(data){
@@ -775,15 +813,17 @@ async function join(pin){
  }catch{pairForm('配对码无效或已过期，请重新开启配对。')}
 }
 async function act(action,v='',el=null){
- const r=page==='start'?{ready:true}:current();
- if(!r.ready&&(action==='read'||focus==='d'&&(['draw','take','fill','shuffle'].includes(action)||action==='slot'&&!r.values[+v]))){
+ const r=other?(sessionReading||{ready:true}):page==='start'?{ready:true}:current();
+ if(!other&&!r.ready&&(action==='read'||focus==='d'&&(['draw','take','fill','shuffle'].includes(action)||action==='slot'&&!r.values[+v]))){
    const field=$('#question');
    try{W.requireQuestion(r.spread,field?.value??r.q)}catch(e){if(modal.open)close();field?.focus();toast(e.message);return}
  }
  switch(action){
  case 'context':detailContext();break;
  case 'saveContext':{const data=contextData();await commit(t=>{t.background=data.background;t.choices=data.choices});break}
+ case 'again':go('method');break;
  case 'go':
+   if(other){go(v==='start'?'method':v);break}
    if(v==='start'||(['d','m'].includes(v)&&page==='start')){
     focus=v==='m'?'m':'d';go('start');
    }else go(v);
@@ -796,8 +836,17 @@ async function act(action,v='',el=null){
  case 'startInput':focus='m';entry();break;
  case 'resume':[d,focus]=room.active;go(focus);break;
  case 'close':close();break;
- case 'deck':dialog('deck','选择牌组','<div class="deckChoice">'+['t','l'].map(x=>B('chooseDeck','<img src="'+(x==='t'?'cards/m10.jpg':'cards/l01.png')+'" alt=""><div><h3>'+name(x)+'</h3><p>'+(x==='t'?'78 张 · 韦特正逆位':'36 张 · 相邻组合与落宫')+'</p></div>'+(d===x?ic('Check'):''),x)).join('')+'</div>');break;
- case 'chooseDeck':d=v;filterCat=filterQ=filterN='';zoom=1;close();render();break;
+ case 'deck':dialog('deck','切换占卜方式',MethodUI.menu(method(),B),'large');break;
+ case 'chooseDeck':{
+   check(Object.hasOwn(MethodUI.meta,v));close();
+   const wasOther=!!other;
+   if(method()!==v)sessionReading=null;
+   other=MethodUI.extra(v)?v:'';
+   filterCat=filterQ=filterN='';zoom=1;
+   if(other)go('method');
+   else{d=v;if(wasOther){focus='d';go('start')}else render()}
+   break
+ }
  case 'positions':dialog('positions','牌位顺序','<div class="posList">'+r.spread.slots.map((p,i)=>B('slot','<b>'+(i+1)+'</b> '+esc(p.label)+'<span>'+title(r.values[i])+'</span>',i)).join('')+'</div>');break;
  case 'zoom':zoom=Math.min(5,Math.max(1,zoom+Number(v)*.5));render();break;
  case 'inspire':{const field=$('#question'),qs=['这件事从过去到现在，有什么变化？','这段关系中，我需要留意什么？','怎样看待工作中出现的新机会？','我现在忽略了哪些选择？','下一步我可以先做什么？'];let q=qs[W.rand(qs.length)];if(field.value===q)q=qs[(qs.indexOf(q)+1)%qs.length];field.value=q;field.dispatchEvent(new Event('input'));break}
@@ -865,8 +914,17 @@ async function act(action,v='',el=null){
  case 'wallpaper':upload(src=>theme({...draftTheme,src,wall:'photo'}),true);break;
  case 'themeIn':upload(async t=>{check(t&&t.base,'主题文件无效');const art=await prepareArtwork({theme:t});check(!t.src||art.theme.src,'主题中的图片无法读取');theme(art.theme)});break;
  case 'themeOut':download('占卜-我的主题.json',draftTheme);break;
- case 'themeReset':theme(THEME.standard);break;
- case 'saveTheme':user.theme=THEME.clean(draftTheme);await save();close();toast('已保存外观');break;
+ case 'themeReset':theme(method()==='t'?THEME.standard:MethodUI.palette(method(),{theme:user.theme}));break;
+ case 'saveTheme':{
+   const clean=THEME.clean(draftTheme);
+   if(method()==='t')user.theme=clean;
+   else{
+    const themes={...user.methodThemes,[method()]:clean};
+    check(JSON.stringify(themes).length<8200000,'主题图片总大小过大，请先更换较小的壁纸');
+    user.methodThemes=themes;
+   }
+   await save();close();toast('已保存当前方式的外观');break
+ }
  case 'settings':settings();break;
  case 'widget':openWidget();break;
  case 'plugins':plugins();break;
@@ -903,13 +961,19 @@ async function act(action,v='',el=null){
    user.library=[...new Map([...library,...user.library].map(x=>[x.id,x])).values()];
    user.favorites=[...new Set([...user.favorites,...(obj.favorites||[]).filter(x=>typeof x==='string')])];
    DeskSync.stamp(user,'favorites',user.favorites);
-   user.back=art.back;BACKS.apply(user.back);user.theme=art.theme;user.cuts=Math.max(1,Math.min(7,+obj.cuts||3));user.allow=obj.allow!==false;
+   user.methodThemes=await safeThemes(obj.methodThemes);user.back=art.back;BACKS.apply(user.back);user.theme=art.theme;user.cuts=Math.max(1,Math.min(7,+obj.cuts||3));user.allow=obj.allow!==false;
    THEME.apply(user.theme);save();close();render();toast('已导入备份');
  });break;
  }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-do]');if(!el||el.disabled||busy)return;act(el.dataset.do,el.dataset.v,el).catch(e=>toast(e.message))});
 // One-time import for standalone installations created before the rename.
+async function safeThemes(src){
+ const themes={};
+ if(!src||typeof src!=='object'||JSON.stringify(src).length>8200000)return themes;
+ for(const k of Object.keys(MethodUI.meta))if(k!=='t'&&Object.hasOwn(src,k))themes[k]=(await prepareArtwork({theme:src[k]})).theme;
+ return themes;
+}
 async function migrateLocal(){
  try{
   if(!localStorage.getItem('divination-room')&&localStorage.getItem('wushu-room')){
@@ -935,14 +999,14 @@ try{
    Object.assign(user,data,await prepareArtwork(data));
    if(user.repo==='BioPeach/Wushu'||(!user.repo&&!data.repoConfigured&&BUILD.repo))user.repo=BUILD.repo;
  }
- user.extensions=Extensions.load(user.extensions);
- user.back=BACKS.normalize(user.back);BACKS.apply(user.back);THEME.apply(user.theme);THEME.media.addEventListener('change',()=>THEME.apply(user.theme));
+ user.extensions=Extensions.load(user.extensions);user.methodThemes=await safeThemes(user.methodThemes);
+ user.back=BACKS.normalize(user.back);BACKS.apply(user.back);THEME.apply(user.theme);THEME.media.addEventListener('change',()=>MethodUI.paint(method(),user));
  if(admin||guest&&token&&!hash.has('join')){
    linked=true;
    try{receive(await api('room'));[d,focus]=room.active;page=focus}
    catch(e){if(admin)throw e;linked=false;token=''}
  }else restoreRoom();
- page='start';focus='d';
+ page='start';focus='d';d='t';
  render();
  if(guest&&hash.get('join'))await join(hash.get('join'));
  else if(guest&&!linked)pairForm();

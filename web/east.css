@@ -1,0 +1,136 @@
+/* Four pillars and Zi Wei Dou Shu, scoped to the reading. */
+.east-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:16px}
+.east-fields :is(select,input){width:100%;min-height:48px}
+.east-help,.east-cap{color:var(--muted);font-size:.88rem;line-height:1.75}
+.east-chart{
+  --east-gold:var(--gold,var(--accent,#e0bc8d));
+  --east-rule:color-mix(in srgb,var(--east-gold) 32%,transparent);
+  --east-glow:color-mix(in srgb,var(--east-gold) 8%,transparent);
+  max-width:760px;margin-inline:auto;container-type:inline-size;
+  font:400 15px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif;
+  color:var(--text);text-align:center;letter-spacing:normal;
+}
+.east-chart small{font-family:inherit;font-size:.84em;color:var(--muted);letter-spacing:0}
+.east-chart strong{font-family:var(--title,serif);font-weight:600}
+.east-cap{font-size:clamp(11px,2.4cqw,13px);margin:10px 0 7px;text-align:center}
+.east-square,.east-columns,.east-luck{border:1px solid var(--east-rule);overflow:hidden;border-radius:12px;break-inside:avoid}
+.east-columns{font-size:clamp(11px,3cqw,15px)}
+.east-row{display:grid;grid-template-columns:.84fr repeat(4,minmax(0,1fr))}
+.east-row+.east-row{border-top:1px solid var(--east-rule)}
+.east-row>span{padding:8px 1px;min-width:0;line-height:1.5}
+.east-row>span+span{border-left:1px solid var(--east-rule)}
+.east-row>span:first-child{display:grid;align-content:center;color:var(--muted)}
+.east-row .east-em,.east-head,.east-active{background:var(--east-glow);color:var(--east-gold)}
+.east-head{font-weight:600;letter-spacing:.08em}
+.east-hidden{display:block}
+.east-glyph{display:inline-block;font-size:clamp(21px,6cqw,40px);line-height:1.2}
+.east-c0{color:color-mix(in srgb,#39b881 60%,var(--text))}
+.east-c1{color:color-mix(in srgb,#ed6857 60%,var(--text))}
+.east-c2{color:color-mix(in srgb,#ca9238 60%,var(--text))}
+.east-c3{color:var(--text)}
+.east-c4{color:color-mix(in srgb,#418fea 55%,var(--text))}
+.east-count{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0 20px}
+.east-count span{background:var(--soft);border-radius:6px;padding:5px 0;font-size:clamp(12px,2.9cqw,15px)}
+.east-luck{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.east-luck div{display:grid;padding:8px 0;box-shadow:0 0 0 .5px var(--east-rule)}
+.east-luck strong{color:var(--east-gold);font-size:clamp(14px,3.3cqw,19px)}
+.east-square{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,1fr);
+  gap:1px;font-size:clamp(12px,2.65cqw,16px);line-height:1.46;
+}
+.east-palace,.east-center{box-shadow:0 0 0 1px var(--east-rule);position:relative}
+.east-palace{min-width:0;padding:clamp(4px,1.5cqw,12px);display:flex;flex-direction:column;gap:5px;text-align:left}
+.east-linked{background:var(--east-glow)}
+.east-active{outline:2px solid var(--east-gold);outline-offset:-2px}
+.east-house{display:flex;gap:.26em;align-items:center;flex-wrap:wrap}
+.east-house strong{font-size:1.1em;color:var(--east-gold)}
+.east-house small{margin-inline-start:auto}
+.east-body,.east-change{background:var(--east-gold);color:var(--ink,var(--base,#241832));font-size:.77em;font-weight:600;line-height:1.35;display:inline-block;min-width:1.35em;border-radius:3px;text-align:center}
+.east-change{margin-left:.13em}
+.east-major,.east-minor{display:flex;flex-wrap:wrap;gap:2px .55em;color:var(--text)}
+.east-major{font-weight:600}
+.east-minor,.east-empty{font-size:.86em;color:var(--muted)}
+.east-major small{font-weight:400;font-size:.8em;margin-left:.1em}
+.east-star{white-space:nowrap;display:inline-block;line-height:1.45}
+.east-decade{margin-top:auto;font-variant-numeric:tabular-nums}
+.east-center{
+  grid-area:2/2/4/4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.55em;isolation:isolate;overflow:hidden;font:500 clamp(12px,3cqw,19px)/1.45 var(--title,serif);
+}
+.east-center strong{font:600 1.7em/1.35 var(--title,serif);letter-spacing:.1em;color:var(--east-gold)}
+.east-center span:last-child{color:var(--east-gold);font-size:.87em;margin-top:.4em;border-top:1px solid var(--east-rule);padding-top:.75em}
+.east-orbit,.east-orbit:before,.east-orbit:after{border:1px solid var(--east-rule);border-radius:50%;position:absolute}
+.east-orbit{width:90%;aspect-ratio:1;opacity:.46;z-index:-1}
+.east-orbit:before,.east-orbit:after{content:"";inset:3%}
+.east-orbit:after{border-radius:8%;inset:15%;transform:rotate(45deg)}
+.east-chart .east-control{
+  min-width:0;font:inherit;line-height:1.5;letter-spacing:0;white-space:normal;
+  border:1px solid var(--east-rule);color:var(--text);border-radius:9px;
+  background:transparent;box-shadow:none;padding:.5em .25em;gap:3px;
+}
+.east-chart .east-control:hover,.east-chart .east-control[aria-pressed=true]{
+  border-color:var(--east-gold);color:var(--east-gold);background:var(--east-glow)
+}
+.east-chart .east-control[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--east-gold)}
+.east-chart .east-control:focus-visible,.east-chart select:focus-visible{outline:2px dashed var(--east-gold);outline-offset:-4px}
+.east-luck>div{position:relative}
+.east-chart .east-over{position:absolute;inset:0;width:100%;height:100%;padding:0;border-radius:0;border:none}
+.east-square .east-over[aria-pressed=true]{background:none;box-shadow:none}
+.east-luck .east-over[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--east-gold)}
+.east-inspector{font-size:clamp(12px,2.8cqw,15px);text-align:left}
+.east-mode,.east-clock,.east-four,.east-axis{display:grid;gap:8px;margin:10px 0}
+.east-mode{grid-template-columns:repeat(3,minmax(0,1fr))}
+.east-mode .east-control{min-height:40px}
+.east-clock{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.east-clock label{display:grid;min-width:0;gap:5px;color:var(--muted);font:inherit}
+.east-chart .east-clock select{
+  min-width:0;width:100%;border:1px solid var(--east-rule);color:var(--text);font:inherit;
+  padding:6px 4px;border-radius:8px;min-height:41px;cursor:pointer;background-color:var(--soft)
+}
+.east-caption{font-size:clamp(12px,2.75cqw,15px);color:var(--east-gold);text-align:center;margin:12px 0 8px}
+.east-detail{margin-top:12px;padding:12px 0 0;border-top:1px solid var(--east-rule);text-align:center}
+.east-timing{overflow:hidden;border:1px solid var(--east-rule);border-radius:10px}
+.east-timing>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.east-timing>div:first-child,.east-axis{background:var(--east-glow)}
+.east-timing>div+div{border-top:1px solid var(--east-rule)}
+.east-timing>div>span{min-width:0;padding:6px 0;align-self:stretch;align-content:center}
+.east-timing>div>span+span{border-left:1px solid var(--east-rule)}
+.east-timing>div>span:first-child{color:var(--muted)}
+.east-timing strong,.east-axis strong{font-size:1.2em;color:var(--east-gold)}
+.east-prose{text-align:left;line-height:1.9;margin:12px 0;letter-spacing:.01em}
+.east-four,.east-axis{grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
+.east-axis{border-radius:10px;margin:0;gap:0}
+.east-axis>div{display:flex;flex-direction:column;padding:8px 2px;gap:4px}
+.east-axis>div+div{border-left:1px solid var(--east-rule)}
+.east-axis>div>span{font-size:.94em;text-wrap:balance}
+.east-four .east-control{flex-direction:column}
+.east-four .east-control span{color:var(--muted);font-size:.9em}
+.east-dynamic{display:flex;flex-wrap:wrap;gap:1px .5em;font-size:.86em;color:var(--east-gold)}
+.east-dynamic:empty{display:none}
+.east-dynamic>span{white-space:nowrap}
+.east-origin{font-size:.86em}
+@container (max-width:480px){
+  .east-house{column-gap:.1em;row-gap:0}
+  .east-house small{width:100%;font-size:11px}
+  .east-palace{gap:3px}
+  .east-major,.east-minor{gap:0 .42em}
+  .east-luck{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .east-four,.east-clock{gap:5px}
+  .east-chart .east-clock select{padding-inline:2px}
+}
+@container (max-width:310px){
+  .east-house strong,.east-major{font-size:11px}
+  .east-major small{font-size:9px}
+  .east-palace{padding:4px 2px}
+  .east-row>span{font-size:10px}
+  .east-center{font-size:11px}
+  .east-clock,.east-axis,.east-four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .east-clock{grid-template-columns:minmax(0,1fr)}
+  .east-axis>div:nth-child(3){border-left:0}
+  .east-axis>div:nth-child(n+3){border-top:1px solid var(--east-rule)}
+  .east-timing{font-size:11px}
+}
+@media print {
+  .east-chart{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .east-chart .interactiveOnly{display:none!important}
+}

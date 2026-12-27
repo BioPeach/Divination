@@ -66,6 +66,9 @@ try{
  await click(p,'wallpaper');await p.setInputFiles('#upload',{name:'damaged.png',mimeType:'image/png',buffer:Buffer.from('broken')});
  await p.waitForFunction(()=>document.querySelector('#message')?.textContent.includes('图片无法读取'));
  assert.notEqual(await p.locator('select[data-theme=wall]').inputValue(),'photo');console.log('invalid wallpaper rejected');await click(p,'preset','松林');await click(p,'saveTheme');await p.reload();await p.waitForSelector('nav');
+ assert.equal(await p.getAttribute('html','data-method'),'t');
+ assert.notEqual(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--base').trim()),'#072624');
+ await click(p,'deck');await click(p,'chooseDeck','l');
  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--base').trim()),'#072624');
  await click(p,'theme');await click(p,'themeReset');await click(p,'saveTheme');console.log('theme OK');
  await click(p,'go','spreads');await click(p,'editor');await p.fill('#editName','我的六张');await p.fill('#editN','6');await p.selectOption('#template','circle');await click(p,'arrange');await photo(p,'编辑器');await click(p,'saveUse');await p.waitForSelector('.slot:nth-child(6)');console.log('editor OK');

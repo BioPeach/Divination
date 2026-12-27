@@ -1,0 +1,76 @@
+.astro-form,.astro-chart{
+  --astro-sky:color-mix(in srgb,#32a9e0 66%,var(--text));
+  --astro-honey:color-mix(in srgb,#e9a650 66%,var(--text));
+  --astro-rose:color-mix(in srgb,#eb536d 78%,var(--text));
+  min-width:0;width:100%;color:var(--text);container-type:inline-size;
+}
+.astro-form [hidden]{display:none!important}
+.astro-form,.astro-target{display:grid;gap:16px}
+.astro-pair,.astro-offset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+.astro-form .astro-pair label,.astro-form .astro-offset label{display:grid;gap:7px;min-width:0;font-size:.96em}
+.astro-form input:not([type=checkbox]),.astro-form select{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;font-variant-numeric:tabular-nums;background:var(--soft)}
+.astro-form .astro-toggle{display:flex;gap:9px;align-items:center;padding-top:14px;border-top:1px solid var(--line);color:var(--text)}
+.astro-form small,.astro-chart small{display:block;line-height:1.65;font-size:.88em;color:var(--muted)}
+.astro-offset small{align-self:center;padding-top:1.4em}
+.astro-target{padding:14px;border:1px solid var(--line);border-radius:var(--radius,14px);background:var(--soft)}
+.astro-chart{font-variant-numeric:tabular-nums;font-size:1rem;text-align:left}
+.astro-chart .astro-wheel{display:grid;justify-items:center;gap:9px;margin:0 auto 20px;text-align:center}
+.astro-chart .astro-wheel svg{display:block;width:min(100%,600px);height:auto;max-width:100%;aspect-ratio:1;overflow:visible;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+.astro-chart .astro-wheel figcaption{display:flex;flex-wrap:wrap;justify-content:center;column-gap:14px;row-gap:4px;font-size:.9em;color:var(--muted)}
+.astro-chart .astro-wheel small{max-width:33em}
+.astro-chart .astro-home{color:var(--astro-honey)}
+.astro-chart .astro-away{color:var(--astro-sky)}
+.astro-tables{border:1px solid var(--line);border-radius:var(--radius,14px);font-size:.96em;background:var(--soft);overflow:hidden}
+.astro-tables details+details{border-top:1px solid var(--line)}
+.astro-tables details summary{cursor:pointer;padding:12px 16px;color:var(--text);font-weight:500;line-height:1.5}
+.astro-tables details summary::marker{color:var(--accent)}
+.astro-tables details[open] summary{background:var(--soft)}
+.astro-tables details summary:hover{color:var(--accent)}
+.astro-tables table{width:100%;border-collapse:collapse;text-align:left;line-height:1.5;font-size:1em}
+.astro-tables th,.astro-tables td{padding:8px 12px;font-weight:400;border-top:1px solid var(--line)}
+.astro-tables th{color:var(--accent)}
+.astro-links,.astro-cusps{display:grid;gap:8px;padding:14px}
+.astro-cusps{grid-template-columns:repeat(2,minmax(0,1fr))}
+.astro-cusps b,.astro-links b{font-weight:500}
+.astro-cusps b{color:var(--accent)}
+.astro-links div{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:space-between}
+.astro-links span{color:var(--muted)}
+@container (max-width:480px){
+ .astro-pair,.astro-offset{grid-template-columns:1fr;gap:12px}
+ .astro-offset small{padding:0}
+ .astro-tables th,.astro-tables td{padding:7px 5px}
+ .astro-tables{font-size:14px}
+ .astro-cusps{grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr))}
+}
+@container (max-width:325px){
+ .astro-tables{font-size:13px}
+ .astro-tables td,.astro-tables th{padding:6px 3px}
+ .astro-tables details summary{padding:10px}
+ .astro-tables .astro-links{padding:10px}
+}
+
+
+.astSubject .astro-toggle,.astPartner .astro-toggle,.astPartner [hidden],.astSubject [hidden],.astReturn [hidden],.exportShot .interactiveOnly{display:none!important}
+.astTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.astTabs button,.astFocus button{min-width:0;background:var(--soft);color:var(--text);border:1px solid var(--line);padding:10px 5px;font-size:.94rem;border-radius:12px}
+.astTabs button[aria-pressed=true],.astFocus button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.astTabs button:hover,.astFocus button:hover{border-color:var(--accent)}
+.astHelp{line-height:1.7;color:var(--muted);margin:0}
+.astPartner,.astReturn{padding-top:16px;border-top:1px solid var(--line)}
+.astPartner>small,.astReturn>small,.astSubject h3,.astPartner h3{display:block;margin:0 0 14px}
+.astReturn .astro-pair{margin:14px 0}
+.astFocus{margin:0 0 19px;border:1px solid var(--line);padding:14px 18px;background:var(--soft);border-radius:var(--radius)}
+.astKeys,.astBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:.89rem}
+.astBar>b{flex:1;color:var(--accent);font-size:1.08rem}
+.astKeys b{color:var(--muted);padding-right:5px}
+.astFocus button{padding:6px 9px;font-size:.86rem}
+.astNotes{border-top:1px solid var(--line);padding-top:13px;margin-top:15px;font-size:.94rem}
+.astNotes strong{color:var(--accent)}
+.astNotes p{margin:.4em 0;line-height:1.85;font-size:inherit}
+.astro-wheel g[data-star]{cursor:pointer}
+.astro-wheel g[data-star]:hover circle,.astro-wheel g.starOn circle{stroke:var(--text);stroke-width:4px}
+.astHideLines svg>g:not([data-star]){visibility:hidden}
+.astro-chart .astZoom{display:block;max-width:100%;overflow:auto;max-height:min(78vh,940px)}
+.astro-chart .astZoom svg{width:900px;max-width:none}
+.astro-chart .astZoom figcaption,.astro-chart .astZoom small{display:none}
+@media(max-width:550px){.astTabs{grid-template-columns:repeat(2,minmax(0,1fr))}.astFocus{padding:13px}.astBar>b{font-size:.94rem}.astFocus button{padding:6px 7px}}

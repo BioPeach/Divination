@@ -1,0 +1,15 @@
+.yi-help,.yi-step { line-height:1.8 }
+.yi-step { display:grid; gap:14px; justify-items:center; color:var(--text); border:1px solid var(--wire); border-radius:14px; padding:18px 10px }
+.yi-hand,.yi-actions { display:flex; flex-wrap:wrap; gap:12px; justify-content:center }
+.yi-hand span { width:clamp(40px,12vw,58px); aspect-ratio:1; color:var(--gold); border:3px double currentColor; border-radius:50%; display:grid; place-items:center; font:600 1.12rem var(--title,serif); background:color-mix(in srgb,var(--gold) 8%,transparent) }
+.yi-actions button { border-radius:28px; color:var(--gold); background:transparent; padding:10px 16px; border:1px solid currentColor; white-space:normal }
+.yi-actions button:disabled { opacity:.48 }
+.yi-actions button:hover:enabled { background:color-mix(in srgb,var(--gold) 12%,transparent) }
+.yi-track { text-align:center; font-size:.94rem; color:var(--muted) }
+.yi-chart,.yi-scroll { display:block; color:var(--text); margin:0 auto; width:100%; max-width:460px; height:auto; max-height:320px; font-family:var(--title),serif; text-anchor:middle; font-size:17px }
+.yi-scroll { color:var(--gold); max-width:376px }
+.yi-scroll text,.yi-chart text { fill:currentColor }
+.yi-scroll text[font-size="22"] { fill:var(--text) }
+.yi-dim { color:var(--muted); font-size:15px }
+.yi-change { color:var(--gold); font-weight:700 }
+@media print { .yi-chart,.yi-scroll,.yi-dim,.yi-scroll text[font-size="22"] { color:inherit; fill:currentColor } .yi-change { color:#9a432b } }
