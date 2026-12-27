@@ -5,7 +5,7 @@
 
 **韦特塔罗为主 · 78 张牌 · 118 副塔罗牌阵 · 10 种占卜方式**
 
-[下载最新版](https://github.com/BioPeach/Divination/releases/latest)　·　[图文使用说明](docs/guide.md)　·　[资料怎样核对](#资料覆盖与取舍)　·　[自动升级](#本地资料和版本更新)　·　[自定义选项](#可以自定义哪些内容)　·　[欢迎提问和补充](https://github.com/BioPeach/Divination/issues/new/choose)
+[下载最新版](https://github.com/BioPeach/Divination/releases/latest)　·　[图文使用说明](docs/guide.md)　·　[九种方式图览](#塔罗之外的九种方式)　·　[资料怎样核对](#资料覆盖与取舍)　·　[自动升级](#本地资料和版本更新)　·　[自定义选项](#可以自定义哪些内容)　·　[欢迎提问和补充](https://github.com/BioPeach/Divination/issues/new/choose)
 
 </div>
 
@@ -79,17 +79,89 @@
 
 这是对虚构案例的简读。可以把当下那张牌改成逆位再读一遍，或者把同样的前三张牌放进「行动之路」，观察「现在」改为「行动」以后，哪些判断随之变化。
 
-## 还有哪些方式
+## 塔罗之外的九种方式
 
-![从韦特塔罗切换到其他方式](https://gcore.jsdelivr.net/gh/BioPeach/Divination@f7befca2abae6bfaca691700b4fc5f376724e04b/docs/methods.png)
+首页默认打开韦特塔罗。点「切换占卜方式」或顶部的方式名称，就能换到下面任意一种。**点名称看操作步骤，点图片看大图。** 以下是用虚构示例在应用里生成的结果。
 
-**想看出生盘**，西洋占星可以排本命、行运、比较、组合、次限、太阳弧、太阳返照和月亮返照。点星体查看落座、落宫和相位，放大盘面或隐藏相位线。双人盘分别填写两人的出生时间和地点。比较盘看彼此落宫，组合盘采用中点法。支持整宫、等宫和普拉西德三种分宫。预设地点以城市中心计算，请核对历史时差。推运使用本命宫位，返照从所选时刻起查找下一次回归，按指定固定时差显示。
+### 想问一件具体的事
 
-**想看四柱和十二宫**，八字可以从四柱、藏干、十神一路点到大运、流年和流月。紫微斗数可以点选十二宫查看三方四正与四化，切换本命、大限和流年。两者使用 1901 至 2099 年的东八区标准时间，23 时换日，不自动校正真太阳时。八字以立春为年界，紫微以农历正月初一为年界。
+<table>
+<tr>
+  <th width="33%"><a href="docs/guide.md#l">雷诺曼</a><br><sub>36 张牌 · 16 副牌阵</sub></th>
+  <th width="33%"><a href="docs/guide.md#yi">周易金钱卦</a><br><sub>64 卦 · 384 爻</sub></th>
+  <th width="33%"><a href="docs/guide.md#lots">六十甲子签</a><br><sub>60 支签 · 抽签与查签</sub></th>
+</tr>
+<tr>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-l.png" alt="雷诺曼三张线阵，心、戒指、信分别落在起因、核心、走向" width="100%"></td>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-yi.png" alt="既济卦变随卦，九三和六四两爻发生变化" width="100%"></td>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-lots.png" alt="第十四签丙寅，花谢结果，签文由右向左竖排" width="100%"></td>
+</tr>
+<tr>
+  <td valign="top">问合作怎么发展，可以从三张线阵开始。中间的「戒指」指向约定，左边的「心」说的是合作意愿，右边的「信」提醒你把约定写下来。</td>
+  <td valign="top">写下问题，三枚铜钱掷六次，从下往上记。试着录入 <code>789678</code>，就能复现图中的既济卦。看九三、六四两处变化，再读右侧的随卦。</td>
+  <td valign="top">可以抽一支，也能查手里的纸签。输入签号 14，先核对「丙寅」和首句「財中漸漸見分明」，确认签本相同，再从右往左读原诗，接着看白话解读。</td>
+</tr>
+</table>
 
-**有件具体的事想问**，周易金钱卦可以模拟三钱六掷，或由下到上录入手中结果。先读本卦、变爻与之卦，再读白话。收录 64 卦、384 爻和乾坤两条用爻。六十甲子签可以抽签或输入签号看原诗与解读。庙本各有异文，录入时请同时对照干支和首句。
+### 从出生时间看命盘
 
-**想从一幅图或一个意象开始**，基珀牌有 36 张，横排结合中心、邻牌、远近与人物朝向来读。卢恩符文采用古弗萨克的 24 个字形，单枚与三枚布局是现代练习。「潮汐花园」是原创的 24 张神谕卡，支持单张、三张和手动录入。这三套各有自己的图形和规则。
+<table>
+<tr>
+  <th width="33%"><a href="docs/guide.md#bazi">八字</a><br><sub>四柱 · 大运 · 流年 · 流月</sub></th>
+  <th width="33%"><a href="docs/guide.md#ziwei">紫微斗数</a><br><sub>十二宫 · 三方四正 · 四化</sub></th>
+  <th width="33%"><a href="docs/guide.md#astro">西洋占星</a><br><sub>8 种星盘 · 3 种分宫方式</sub></th>
+</tr>
+<tr>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-bazi.png" alt="八字四柱示例，日柱丙午，月柱甲申，下方列出五行分布" width="100%"></td>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-ziwei.png" alt="紫微斗数本命盘，选中官禄宫，盘心标出三方四正" width="100%"></td>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-astro.png" alt="西洋占星本命盘，外圈为星座，内圈显示宫位和相位线" width="100%"></td>
+</tr>
+<tr>
+  <td valign="top">填好出生时间，点「排四柱」。在日柱的天干一行找到「丙」，这就是日主。再看月柱的地支「申」，它代表月令。读完十神和藏干，再选一段大运，逐年、逐月往下看。</td>
+  <td valign="top">想看工作，可以像图中这样点「官禄」。把它和对面的夫妻宫、与它三合的命宫和财帛宫一起读，再切换到大限或流年，回看同一个宫位。</td>
+  <td valign="top">填出生地和当地时间，先排本命盘。点图上方的「日」，就能看太阳落在哪个星座、哪一宫，和哪些星体形成相位。想看得更清楚，可以暂时隐藏连线。</td>
+</tr>
+</table>
+
+### 用图案和符号整理思路
+
+<table>
+<tr>
+  <th width="33%"><a href="docs/guide.md#oracle">神谕卡</a><br><sub>潮汐花园 · 原创 24 张</sub></th>
+  <th width="33%"><a href="docs/guide.md#kipper">基珀牌</a><br><sub>36 张牌 · 单张、三张或五张</sub></th>
+  <th width="33%"><a href="docs/guide.md#rune">卢恩符文</a><br><sub>古弗萨克 · 24 枚符文</sub></th>
+</tr>
+<tr>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-oracle.png" alt="潮汐花园三张神谕卡，种子、潮汐、萤火对应看见、需要、尝试" width="100%"></td>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-kipper.png" alt="基珀牌三张横排，两侧人物都面向中间的会面牌" width="100%"></td>
+  <td align="center"><img src="https://gcore.jsdelivr.net/gh/BioPeach/Divination@9f38c4114dd0a2808143b0364fc12f416d9ebc41/docs/show-rune.png" alt="三枚卢恩符文，牲畜、原牛、荆棘对应处境、牵制、应对" width="100%"></td>
+</tr>
+<tr>
+  <td valign="top">抽一张看今日意象，也可以像图中这样抽三张。种子让你留意刚冒头的想法，潮汐提醒你给它时间，萤火则把注意力带回今天能试的一小步。</td>
+  <td valign="top">选三张横排，先找中间的焦点。图里两个人都朝向「会面」，读这次合作时，就可以把注意力放在双方见面要谈什么，再从两侧看事情的来由和近况。</td>
+  <td valign="top">抽一枚看基础意象，或用三枚做一次现代练习。图中「原牛」落在牵制位，可以想想，计划里哪一步太费力，难以每天坚持？已有符石也可以按原顺序录入。</td>
+</tr>
+</table>
+
+<details>
+<summary>排盘前，怎样核对时间、历法和分宫方式？</summary>
+
+**八字与紫微斗数** 都使用 1901 至 2099 年的东八区标准时间，23 时换日，不自动校正真太阳时。八字按立春换年，紫微按农历正月初一换年。出生在这两个日期之间时，两张盘上的年份可能不同。
+
+**西洋占星** 使用出生地的当地时间。预设城市取中心坐标，请核对当时的时差与夏令时。可选整宫、等宫和普拉西德分宫。比较两张盘时，先确认分宫方式一致。
+
+除了本命盘，还可以选行运、次限、太阳弧、比较、组合、太阳返照和月亮返照。推运沿用本命宫位。双人盘要分别填写两人的出生时间和地点，比较盘看彼此落宫，组合盘取对应星体的中点。返照盘从指定时刻起寻找下一次回归，以指定的固定时差显示。
+
+</details>
+
+<details>
+<summary>抽牌、取签和起卦各有什么讲究？</summary>
+
+雷诺曼不分正逆位，三张看中心与两端，九宫格可以沿横、纵和对角线读。基珀牌还要看人物朝向和距离。神谕卡使用本项目原创的意象。卢恩符文不加空白石，不设逆位，单枚和三枚布局用于现代练习。
+
+周易收录 64 卦、384 爻以及乾坤的用九、用六。六十甲子签采用新丰池和宫签本，提供模拟取签和签诗查阅。
+
+</details>
 
 **新增八种方式，共整理 701 篇资料，每种涉及 55 至 75 个网站主机名。** 八字 69 篇，紫微 63 篇，周易 142 篇，六十甲子签 149 篇，西洋占星 103 篇，神谕卡 61 篇，卢恩符文 59 篇，基珀牌 55 篇。按独立题文去重，同一作者分别写的不同主题按篇计。统计涵盖整套方法的依据、算法、版本差异与解读案例，不能据此推断每个符号、每支签都有同等数量的独立印证。
 
@@ -168,7 +240,7 @@
 
 输出为项目根目录的 `占卜.exe` 和 `build/Divination-Mobile.zip`。两个脚本均可指定 `-Repository '所有者/仓库名'`。维护自己的版本时，先调整 `version.json` 和静态页面的 `web/config.js`，再构建。更新默认分支的版本号或发布新的正式版本可触发旧版提示，单纯提交代码不会自动提高版本号。
 
-应用内的「使用说明」来自 `web/guide.js`，修改后运行 `node tools/guide.cjs` 同步生成图文手册。更新配图时，先提交图片，再把脚本中的 `imageRevision` 改成这次图片提交的完整哈希，重新生成两份文档。需要离线阅读时可加 `--local` 使用随附的图片。
+应用内的「使用说明」来自 `web/guide.js`，修改后运行 `node tools/guide.cjs` 同步生成图文手册。更新配图时，先提交图片，再把图片提交的完整哈希写入脚本，重新生成两份文档。九种方式图览使用 `galleryRevision`，其余配图使用 `imageRevision`。需要离线阅读时可加 `--local` 使用随附的图片。
 
 规则检查使用 Node.js 22 或更新版本。浏览器测试另需本机 Edge、Playwright 和 JSZip。测试使用独立目录及虚构牌局。以下命令从仓库根目录执行。
 

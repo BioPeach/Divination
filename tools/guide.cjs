@@ -31,7 +31,8 @@ out.push('## 常见问题',
 
 // Keep both guides on the same immutable artwork. --local is for offline copies.
 const imageRevision='f7befca2abae6bfaca691700b4fc5f376724e04b';
-const prefix='https://gcore.jsdelivr.net/gh/BioPeach/Divination@'+imageRevision+'/';
+const galleryRevision='9f38c4114dd0a2808143b0364fc12f416d9ebc41';
+const cdn='https://gcore.jsdelivr.net/gh/BioPeach/Divination@';
 const local=process.argv.includes('--local');
 const check=process.argv.includes('--check');
 const readme=path.join(__dirname,'..','README.md');
@@ -44,13 +45,20 @@ function render(file,source){
   const name=root||filePath.startsWith('docs/')?filePath:'docs/'+filePath;
   if(!/^(?:docs\/[\w-]+|web\/wheel-192)\.png$/.test(name)||!fs.existsSync(path.join(__dirname,'..',name)))throw Error('配图不存在 '+name);
   images.add(name);
+  const prefix=cdn+(name.startsWith('docs/show-')?galleryRevision:imageRevision)+'/';
   return start+(local?(root?name:path.basename(name)):prefix+name);
  });
+ if(root){
+  for(const key of ['l','yi','lots','bazi','ziwei','astro','oracle','kipper','rune']){
+   if(!images.has('docs/show-'+key+'.png'))throw Error('缺少图览配图 '+key);
+   if(!md.includes('href="docs/guide.md#'+key+'"')||!guide.some(([id])=>id===key))throw Error('缺少图览教程 '+key);
+  }
+ }
  if(!images.has('docs/table.png'))throw Error('缺少时间之流示例图');
  if(check){
   if(read(file)!==md)throw Error(path.basename(file)+' 需要重新生成');
  }else fs.writeFileSync(file,md);
- console.log(path.basename(file),images.size,local?'local':imageRevision);
+ console.log(path.basename(file),images.size,local?'local':'pinned');
 }
 render(readme,read(readme));
 render(dest,out.join('\n\n')+'\n');
