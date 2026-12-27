@@ -734,16 +734,27 @@ async function stageRelease(){
  finally{staging=false;displayInstall()}
 }
 
+function helpContent(key){
+ const row=READING_GUIDE.find(x=>x[0]===key)||READING_GUIDE[0];
+ return row.slice(2).map(p=>'<p>'+esc(p)+'</p>').join('');
+}
+function helpPanel(){
+ const key=method();
+ return '<details class="readingHelp"><summary>使用说明<span>按方式查看操作步骤</span></summary>'+
+  '<select aria-label="选择使用说明" id="helpTopic">'+READING_GUIDE.map(([id,title])=>'<option value="'+id+'" '+(id===key?'selected':'')+'>'+esc(title)+'</option>').join('')+'</select>'+
+  '<div id="helpText" aria-live="polite">'+helpContent(key)+'</div></details>';
+}
 function settings(){
  dialog('settings','设置','<div class="form"><div class="brandRow"><img src="wheel.svg" width="52" alt="命运之轮"><div><h2>占卜</h2><p class="note">版本 '+esc(BUILD.version)+'　·　'+(admin?'电脑端':guest?'联动端':'独立端')+'</p></div></div>'+
- '<div class="line">'+(other?'':B('backs','卡背库','','Layers','solid'))+B('theme','外观与主题','','Palette','ghost')+'</div>'+
+ helpPanel()+'<div class="line">'+(other?'':B('backs','卡背库','','Layers','solid'))+B('theme','外观与主题','','Palette','ghost')+'</div>'+
  '<h3>同步与组件</h3><div class="prefLinks">'+B('syncPanel','多电脑同步','','RefreshCw','ghost')+(other?'':B('plugins','插件中心','','LayoutGrid','ghost')+B('widget','桌面小组件','','CalendarDays','ghost'))+'</div>'+
  (other?'<p class="note">当前方式独立使用。切换至韦特塔罗或雷诺曼可使用牌桌联动和今日牌组件。</p>':'<p class="note">桌面小组件可单独显示今日牌。使用时请保持主窗口打开，可以最小化。</p><h3>抽牌偏好</h3><label class="line between">每次洗牌次数<select id="cuts">'+[1,2,3,4,5,6,7].map(k=>'<option '+(+user.cuts===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label class="tick"><input type="checkbox" id="allow" '+(user.allow?'checked':'')+'>新牌局默认启用塔罗逆位</label>')+
  '<h3>版本更新</h3><label>公开 GitHub 仓库<input id="repo" autocomplete="off" placeholder="所有者/仓库名" value="'+esc(user.repo)+'"></label>'+
  '<label class="tick"><input type="checkbox" id="autoUpdate" '+(user.auto?'checked':'')+'>启动时和每 6 小时自动检查</label>'+
  (admin?'<label class="tick"><input type="checkbox" id="autoInstall" '+(user.autoInstall?'checked':'')+'>自动下载并在退出时安装正式版</label><p class="note">仅支持官方仓库。安装前核对版本与 SHA-256，保留上一版程序和本机资料。</p>':'')+
  '<p id="update" class="note"></p><div class="line">'+B('checkUpdate','检查更新','','RefreshCw','ghost')+'<button type="button" id="stageUpdate" class="solid" hidden>下载并在退出时安装</button><button type="button" id="cancelUpdate" hidden>取消安装</button></div><p id="installMessage" class="note"></p>'+
- '<h3>本机资料</h3><p class="note">备份包括记录、自建牌阵、收藏和外观。连接凭证不会导出。</p><div class="line">'+B('backup','导出备份','','Download','ghost')+B('restore','导入备份','','Upload','ghost')+'</div>'+B('sources','牌面、牌义与开源说明','','Info','ghost')+'</div>','',B('close','取消','','','ghost')+B('saveSettings','保存设置','','Check','solid'));updateStatus();
+ '<h3>本机资料</h3><p class="note">备份包括记录、自建牌阵、收藏和外观。连接凭证不会导出。</p><div class="line">'+B('backup','导出备份','','Download','ghost')+B('restore','导入备份','','Upload','ghost')+'</div>'+B('sources','资料核对与开源说明','','Info','ghost')+'</div>','',B('close','取消','','','ghost')+B('saveSettings','保存设置','','Check','solid'));updateStatus();
+ $('#helpTopic').onchange=e=>{$('#helpText').innerHTML=helpContent(e.target.value)};
  $('#stageUpdate').onclick=stageRelease;
  $('#cancelUpdate').onclick=async()=>{
   try{
@@ -785,7 +796,7 @@ async function checkVersion(force=false){
 }
 function sources(){
  const licenses=['tarot-json','obsidian-tarot-practice','lenormand','lenormand-cross','arcanite','fateguide','lucide','qrcode'];
- dialog('sources','牌面与开源说明','<div class="sources"><h3>十种占卜方式</h3><p>默认韦特塔罗。塔罗和雷诺曼共 114 张牌、134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>本次逐牌复核，塔罗每张有 41 至 44 个站点，雷诺曼每张有 54 至 55 个。八种新增方法共整理 701 篇资料，每种按整套方法统计。各站可能使用同一原典。阵式改编与同名异版另行区分，不按网页数量表决。</p><p>四柱和紫微以历法排盘，周易取经文，六十甲子签读签诗，西洋占星依星历计算。基珀按传统序号，卢恩用 24 枚古弗萨克符号，潮汐花园为原创神谕卡。各自的读法和局限见解读末尾。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>开源协议与源码</h3><p>占卜的自有代码按 <a target="_blank" rel="noopener noreferrer" href="AGPL-3.0.txt">GNU AGPL v3.0（仅此版本）</a> 发布。<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(BUILD.repo||'BioPeach/Divination')+'/tree/v'+esc(BUILD.version)+'">查看本版源码 ↗</a></p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p><p>排盘所用 iztro、lunar-typescript、Astronomy Engine 的 MIT 许可随离线模块保留。神谕卡、符石与基珀图形为本项目绘制。</p>'+
+ dialog('sources','资料核对与开源说明','<div class="sources"><h3>十种占卜方式</h3><p>默认韦特塔罗。塔罗和雷诺曼共 114 张牌、134 副牌阵。韦特塔罗 78 张，分正逆位，共 156 种释义、118 副牌阵。雷诺曼 36 张，16 副牌阵，按牌序与位置组合解读。</p><h3>资料核对</h3><p>本次逐牌复核，塔罗每张有 41 至 44 个站点，雷诺曼每张有 54 至 55 个。八种新增方法共整理 701 篇资料，每种按整套方法统计。各站可能使用同一原典。阵式改编与同名异版另行区分，不按网页数量表决。</p><p>四柱和紫微以历法排盘，周易取经文，六十甲子签读签诗，西洋占星依星历计算。基珀按传统序号，卢恩用 24 枚古弗萨克符号，潮汐花园为原创神谕卡。各自的读法和局限见解读末尾。</p><p>塔罗先按正逆位查韦特正文，缺项再查补释。雷诺曼结合早期牌图和专门教材核对意象与牌序。排法优先核对作者阵图和出版方手册。简义和长文按同一版本、同一牌位解释。</p><h3>开源协议与源码</h3><p>占卜的自有代码按 <a target="_blank" rel="noopener noreferrer" href="AGPL-3.0.txt">GNU AGPL v3.0（仅此版本）</a> 发布。<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(BUILD.repo||'BioPeach/Divination')+'/tree/v'+esc(BUILD.version)+'">查看本版源码 ↗</a></p><h3>牌图与组件许可</h3><p>韦特塔罗由 A. E. Waite 构思、Pamela Colman Smith 绘制，使用 TarotCards 收录的 Geldard 版扫描。雷诺曼采用 lenormand-json 收录的《希望游戏》历史牌图。</p><p>排盘所用 iztro、lunar-typescript、Astronomy Engine 的 MIT 许可随离线模块保留。神谕卡、符石与基珀图形为本项目绘制。</p>'+
   licenses.map(k=>'<p><a target="_blank" rel="noopener noreferrer" href="vendor/'+k+'-LICENSE.txt">'+k+' ↗</a></p>').join('')+'</div>');
 }
 function pairingHtml(data){

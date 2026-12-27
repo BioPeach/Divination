@@ -31,6 +31,18 @@ p.setDefaultTimeout(6500);
      if(over>1)console.log(label,over,await p.evaluate(()=>[...document.querySelectorAll('body *')].filter(x=>x.getBoundingClientRect().right>innerWidth+1).slice(0,6).map(x=>x.tagName+'.'+x.className)));
      assert(over<=1,label);
    };
+   const checkHelp=async key=>{
+     await p.click('.readingHelp summary');
+     assert.equal(await p.inputValue('#helpTopic'),key);
+     assert.equal(await p.locator('#helpTopic option').count(),14);
+     assert((await p.innerText('#helpText')).length>75);
+     await p.selectOption('#helpTopic','update');
+     assert.match(await p.innerText('#helpText'),/6 小时/);
+     assert(await p.locator('.dialogbody').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+     if(key==='t')await p.screenshot({path:'检验/使用说明.png'});
+     await p.click('.readingHelp summary');
+   };
+   await click('settings');await checkHelp('t');await click('close');
    const select=async key=>{
     await click('deck');
     assert.equal(await p.locator('.methodGrid button').count(),10);
@@ -44,7 +56,7 @@ p.setDefaultTimeout(6500);
      await fit(key);
      assert.equal(await p.locator('.homePrivacy').count(),0);
      palettes.add(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--base')));
-     await click('settings');assert.equal(await p.locator('[data-do=backs]').count(),0);await click('close');
+     await click('settings');await checkHelp(key);assert.equal(await p.locator('[data-do=backs]').count(),0);await click('close');
      const personal=['bazi','ziwei','astro'].includes(key);
      const question=personal?'测试时刻':'怎样对待这段合作？<test>';
      await name('question').fill(question);

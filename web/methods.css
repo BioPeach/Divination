@@ -55,3 +55,11 @@
 @media(max-width:395px){.brandBtn b,.brand em{display:none}.heroSwitch{font-size:.8rem}.heroSwitch>.ico:first-child{display:none}.deckBtn{gap:3px}}
 
 .homePrivacy{display:block;text-align:center;font-size:.79rem;line-height:1.7;color:var(--muted);margin:12px auto 0;max-width:95%;text-wrap:balance}
+.readingHelp{border:1px solid var(--wire);border-radius:14px;background:var(--soft);min-width:0}
+.readingHelp summary{padding:12px 14px;cursor:pointer;color:var(--accent);font-weight:600}
+.readingHelp summary span{float:right;font-weight:400;font-size:.87em;color:var(--muted);margin-top:2px}
+.readingHelp summary:focus-visible{outline:2px solid var(--accent);border-radius:12px}
+.readingHelp select{margin:0 12px;width:calc(100% - 24px);min-width:0;text-overflow:ellipsis}
+.readingHelp #helpText{font-size:.96em;line-height:1.9;padding:0 16px 4px;overflow-wrap:anywhere}
+.readingHelp #helpText p{margin:12px 0}
+@media(max-width:360px){.readingHelp summary span{display:none}}
